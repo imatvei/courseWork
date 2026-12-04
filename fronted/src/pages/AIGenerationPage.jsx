@@ -31,8 +31,16 @@ export default function AIGenerationPage() {
       .then((data) => {
         if (cancelled) return
         setProviders(data)
-        const configured = data.providers?.gigachat?.configured
-        setProvider(configured ? 'gigachat' : 'mock')
+        const isConfigured = (name) => Boolean(data.providers?.[name]?.configured)
+        const preferred =
+          data.default && isConfigured(data.default)
+            ? data.default
+            : isConfigured('cloudru')
+              ? 'cloudru'
+              : isConfigured('gigachat')
+                ? 'gigachat'
+                : 'mock'
+        setProvider(preferred)
       })
       .catch(() => {
         if (!cancelled) setProviders({ providers: { mock: { configured: true } }, default: 'mock' })
@@ -73,10 +81,10 @@ export default function AIGenerationPage() {
     <div className="space-y-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <p className="eyebrow mb-1">Sber GigaChat</p>
+          <p className="eyebrow mb-1">cloud.ru Foundation Models</p>
           <h1 className="page-title">AI-студия идей</h1>
           <p className="page-subtitle">
-            Опишите задачу — модель предложит концепции, преимущества, риски и шаги реализации.
+            Опишите задачу — модель GigaChat через cloud.ru предложит концепции, преимущества, риски и шаги реализации.
           </p>
         </div>
         <span className="badge badge-brand w-fit">
@@ -232,6 +240,20 @@ export default function AIGenerationPage() {
                 )}
               </div>
 
+              {provider !== 'mock' && result.provider === 'mock' && (
+                <div className="flex items-start gap-2.5 rounded-2xl border border-amber-200 bg-amber-50/80 p-4 text-sm text-amber-800 dark:border-amber-500/20 dark:bg-amber-500/10 dark:text-amber-200">
+                  <ExclamationTriangleIcon className="mt-0.5 h-5 w-5 shrink-0" />
+                  <div>
+                    <p className="font-semibold">Выбранный провайдер не ответил — использован mock</p>
+                    <p className="mt-1 text-xs leading-relaxed text-amber-700/90 dark:text-amber-200/80">
+                      Запрос к <span className="font-semibold">{provider}</span> завершился ошибкой
+                      соединения, поэтому идеи сгенерированы офлайн-провайдером mock. Проверьте
+                      подключение к cloud.ru или VPN и повторите генерацию.
+                    </p>
+                  </div>
+                </div>
+              )}
+
               {result.ideas?.map((idea, index) => (
                 <article key={index} className="card card-pad animate-fade-up" style={{ animationDelay: `${index * 60}ms` }}>
                   <div className="mb-3 flex items-start justify-between gap-3">
@@ -293,6 +315,21 @@ export default function AIGenerationPage() {
                       </ol>
                     </div>
                   )}
+
+                  <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3 dark:border-white/[0.06]">
+                    {idea.id ? (
+                      <Link to={`/ideas/${idea.id}`} className="btn btn-outline btn-sm">
+                        Открыть идею <ArrowRightIcon className="h-4 w-4" />
+                      </Link>
+                    ) : (
+                      <p className="text-xs text-slate-400">
+                        Идея не сохранена. Включите «Сохранить как черновики», чтобы открыть её на отдельной странице.
+                      </p>
+                    )}
+                    {idea.id && (
+                      <span className="text-xs text-slate-400">Черновик доступен в разделе «Идеи»</span>
+                    )}
+                  </div>
                 </article>
               ))}
             </div>

@@ -102,15 +102,16 @@ export default function SettingsPage() {
           </span>
           <div>
             <h2 className="section-title">AI-провайдер</h2>
-            <p className="text-sm text-slate-500 dark:text-slate-400">Sber GigaChat с офлайн-фолбэком</p>
+            <p className="text-sm text-slate-500 dark:text-slate-400">GigaChat через cloud.ru с офлайн-фолбэком</p>
           </div>
         </div>
         <div className="mt-4 rounded-2xl bg-gradient-to-br from-brand-50 to-violet-50 p-4 dark:from-brand-500/10 dark:to-violet-500/10">
           <p className="flex items-center gap-2 text-sm font-semibold text-brand-800 dark:text-brand-200">
-            <CheckCircleIcon className="h-4 w-4" /> GigaChat подключён как основной провайдер
+            <CheckCircleIcon className="h-4 w-4" /> Основной провайдер: cloud.ru (GigaChat)
           </p>
           <p className="mt-1.5 text-xs leading-relaxed text-brand-700/80 dark:text-brand-200/70">
-            Если ключи не настроены, автоматически включается офлайн-провайдер{' '}
+            Если ключ <code className="rounded bg-white/70 px-1 py-0.5 font-mono text-[11px] dark:bg-white/10">CLOUDRU_API_KEY</code>{' '}
+            не задан, автоматически включается офлайн-провайдер{' '}
             <code className="rounded bg-white/70 px-1 py-0.5 font-mono text-[11px] dark:bg-white/10">mock</code>.
             Генерация идей работает без внешних сервисов.
           </p>

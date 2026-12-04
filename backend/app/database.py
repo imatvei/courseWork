@@ -38,11 +38,28 @@ class Settings(BaseSettings):
     ]
     
     # AI Provider Keys
-    # AI_PROVIDER: openai | gigachat | mock
-    AI_PROVIDER: str = "gigachat"
+    # AI_PROVIDER: cloudru | gigachat | openai | anthropic | cohere | mock
+    AI_PROVIDER: str = "cloudru"
     OPENAI_API_KEY: str = ""
     ANTHROPIC_API_KEY: str = ""
     COHERE_API_KEY: str = ""
+
+    # cloud.ru Foundation Models (OpenAI-compatible API)
+    # https://cloud.ru/docs/foundation-models/ug/topics/quickstart
+    # Get an API key in console.cloud.ru -> AI Factory -> Foundation Models.
+    CLOUDRU_API_KEY: str = ""
+    CLOUDRU_BASE_URL: str = "https://foundation-models.api.cloud.ru/v1"
+    CLOUDRU_MODEL: str = "GigaChat/GigaChat-4-708B-A41"
+    CLOUDRU_TEMPERATURE: float = 0.5
+    CLOUDRU_MAX_TOKENS: int = 4096
+    # Optional routing preference passed as extra_body={"provider": {"sort": ...}}.
+    # Use "price" for the cheapest available provider or leave empty to disable.
+    CLOUDRU_PROVIDER_SORT: str = "price"
+    CLOUDRU_TIMEOUT: float = 120.0
+    CLOUDRU_VERIFY_SSL: bool = True
+    # False = ignore HTTP(S)_PROXY and connect to cloud.ru directly.
+    # Set True if cloud.ru is only reachable through a VPN/proxy.
+    CLOUDRU_TRUST_ENV: bool = False
 
     # Sber GigaChat (https://developers.sber.ru/portal/products/gigachat)
     # CLIENT_ID + CLIENT_SECRET are the base64 "Authorization key" pair

@@ -2,7 +2,8 @@
 LLM Service - AI Integration Module
 
 Supports multiple AI providers:
-- Sber GigaChat (default, used instead of OpenAI for this project)
+- cloud.ru Foundation Models (default, OpenAI-compatible API with GigaChat)
+- Sber GigaChat (direct OAuth API)
 - OpenAI (GPT-4, GPT-3.5) - optional
 - Anthropic (Claude 3) - optional
 - Cohere (Command) - optional
@@ -16,11 +17,13 @@ Features:
 - Error handling and logging
 """
 
+import ast
 import asyncio
 import base64
 import hashlib
 import json
 import logging
+import re
 import time
 import uuid
 from functools import lru_cache
@@ -130,6 +133,7 @@ class LLMService:
         self.openai_client = None
         self.anthropic_client = None
         self.cohere_client = None
+        self.cloudru_client_ready = bool(settings.CLOUDRU_API_KEY)
         self.gigachat_client_ready = bool(
             settings.GIGACHAT_CLIENT_ID and settings.GIGACHAT_CLIENT_SECRET
         )
@@ -345,6 +349,85 @@ class LLMService:
             raise
     
     
+    # ==================== cloud.ru Foundation Models ====================
+
+    @retry(
+        stop=stop_after_attempt(3),
+        wait=wait_exponential(multiplier=1, min=4, max=60),
+    )
+    async def generate_ideas_cloudru(
+        self,
+        prompt: str,
+        context: Dict[str, Any],
+        num_ideas: int = 5,
+        model: Optional[str] = None,
+    ) -> Dict[str, Any]:
+        """
+        Generate ideas through cloud.ru Foundation Models.
+
+        The service exposes an OpenAI-compatible `/chat/completions` endpoint,
+        so a single bearer token is enough - no OAuth flow is required.
+        """
+        if not settings.CLOUDRU_API_KEY:
+            raise ValueError(
+                "cloud.ru is not configured. Set CLOUDRU_API_KEY in .env"
+            )
+
+        model = model or settings.CLOUDRU_MODEL
+        system_prompt = self._build_system_prompt(context)
+        user_prompt = self._build_user_prompt(prompt, num_ideas)
+
+        headers = {
+            "Authorization": f"Bearer {settings.CLOUDRU_API_KEY}",
+            "Content-Type": "application/json",
+            "Accept": "application/json",
+        }
+        body: Dict[str, Any] = {
+            "model": model,
+            "messages": [
+                {"role": "system", "content": system_prompt},
+                {"role": "user", "content": user_prompt},
+            ],
+            "temperature": settings.CLOUDRU_TEMPERATURE,
+            "max_tokens": settings.CLOUDRU_MAX_TOKENS,
+            "top_p": 0.95,
+        }
+        if settings.CLOUDRU_PROVIDER_SORT:
+            body["provider"] = {"sort": settings.CLOUDRU_PROVIDER_SORT}
+
+        url = f"{settings.CLOUDRU_BASE_URL.rstrip('/')}/chat/completions"
+
+        try:
+            async with httpx.AsyncClient(
+                verify=settings.CLOUDRU_VERIFY_SSL,
+                trust_env=settings.CLOUDRU_TRUST_ENV,
+                timeout=settings.CLOUDRU_TIMEOUT,
+            ) as client:
+                response = await client.post(url, headers=headers, json=body)
+                response.raise_for_status()
+                payload = response.json()
+
+            content = payload["choices"][0]["message"]["content"]
+            ideas = self._parse_ideas_response(content)
+
+            usage = payload.get("usage", {}) or {}
+            prompt_tokens = int(usage.get("prompt_tokens", 0) or 0)
+            completion_tokens = int(usage.get("completion_tokens", 0) or 0)
+            total_tokens = int(
+                usage.get("total_tokens", prompt_tokens + completion_tokens) or 0
+            )
+
+            return {
+                "ideas": ideas,
+                "tokens_used": total_tokens,
+                "cost": 0.0,  # billed in RUB by cloud.ru, not USD
+                "model": model,
+                "provider": "cloudru",
+            }
+        except Exception as e:
+            logger.error(f"cloud.ru generation error: {e}")
+            raise
+
     # ==================== Sber GigaChat ====================
     
     async def _get_gigachat_token(self) -> str:
@@ -534,7 +617,12 @@ class LLMService:
         prompt = """You are an expert innovation consultant specializing in idea generation.
 Your task is to generate creative, practical, and well-analyzed ideas.
 
-IMPORTANT: Respond ONLY with valid JSON. No additional text before or after the JSON."""
+IMPORTANT: Respond ONLY with valid JSON. No additional text before or after the JSON.
+JSON rules:
+- Use double quotes for all keys and string values.
+- Do not add trailing commas.
+- Escape line breaks inside strings as \\n.
+- Do not wrap the JSON in markdown code fences."""
         
         if context.get("problem"):
             prompt += f"\n\nProblem Context: {context['problem']}"
@@ -563,7 +651,7 @@ Return a JSON object with this exact structure:
   "ideas": [
     {{
       "title": "Concise, descriptive title",
-      "description": "2-3 sentence description",
+      "description": "Detailed 4-6 sentence description: the problem, the proposed solution, how it works and who benefits",
       "category": "innovation|improvement|feature|product",
       "advantages": ["advantage 1", "advantage 2", "advantage 3"],
       "risks": ["risk 1", "risk 2"],
@@ -575,41 +663,150 @@ Return a JSON object with this exact structure:
 Ensure valid JSON syntax. No markdown formatting."""
     
     
+    def _clean_response_text(self, content: str) -> str:
+        """Remove markdown code fences and surrounding whitespace."""
+        text = (content or "").strip()
+        if text.startswith("```"):
+            text = re.sub(r"^```[a-zA-Z0-9_-]*\s*", "", text)
+            text = re.sub(r"\s*```$", "", text)
+        return text.strip()
+
+    def _extract_json_block(self, text: str) -> Optional[str]:
+        """Return the first balanced JSON object/array found in the text."""
+        start = None
+        stack: List[str] = []
+        in_string = False
+        escaped = False
+
+        for index, char in enumerate(text):
+            if start is None:
+                if char in "{[":
+                    start = index
+                    stack = [char]
+                continue
+
+            if in_string:
+                if escaped:
+                    escaped = False
+                elif char == "\\":
+                    escaped = True
+                elif char == '"':
+                    in_string = False
+                continue
+
+            if char == '"':
+                in_string = True
+            elif char in "{[":
+                stack.append(char)
+            elif char in "}]":
+                if stack:
+                    stack.pop()
+                    if not stack:
+                        return text[start:index + 1]
+
+        return None
+
+    def _repair_json_text(self, text: str) -> str:
+        """Fix the most common model mistakes: trailing commas."""
+        return re.sub(r",\s*([}\]])", r"\1", text)
+
+    def _try_parse_json(self, text: str) -> Optional[Any]:
+        """Parse JSON, tolerating trailing commas and Python-style literals."""
+        for candidate in (text, self._repair_json_text(text)):
+            try:
+                return json.loads(candidate, strict=False)
+            except json.JSONDecodeError:
+                pass
+
+            try:
+                value = ast.literal_eval(candidate)
+                if isinstance(value, (dict, list)):
+                    return value
+            except (ValueError, SyntaxError):
+                pass
+
+        return None
+
+    def _unescape_json_string(self, value: str) -> str:
+        """Decode escaped characters inside a string captured by regex."""
+        try:
+            return json.loads(f'"{value}"')
+        except (json.JSONDecodeError, TypeError):
+            return value.replace('\\"', '"').replace("\\n", "\n")
+
+    def _salvage_ideas(self, content: str) -> List[Dict[str, Any]]:
+        """Extract title/description pairs even if the JSON is broken."""
+        titles = re.findall(
+            r'"title"\s*:\s*"((?:\\.|[^"\\])*)"', content, flags=re.DOTALL
+        )
+        descriptions = re.findall(
+            r'"description"\s*:\s*"((?:\\.|[^"\\])*)"', content, flags=re.DOTALL
+        )
+        if not titles:
+            return []
+
+        ideas = []
+        for index, title in enumerate(titles[:10]):
+            description = descriptions[index] if index < len(descriptions) else ""
+            ideas.append(
+                {
+                    "title": self._unescape_json_string(title).strip()
+                    or "Generated Idea",
+                    "description": self._unescape_json_string(description).strip(),
+                    "category": "innovation",
+                    "advantages": [],
+                    "risks": [],
+                    "implementation_steps": [],
+                }
+            )
+        return ideas
+
     def _parse_ideas_response(self, content: str) -> List[Dict[str, Any]]:
         """Parse AI response into structured ideas."""
-        try:
-            # Clean content (remove markdown code blocks if present)
-            content = content.strip()
-            if content.startswith("```json"):
-                content = content[7:]
-            if content.startswith("```"):
-                content = content[3:]
-            if content.endswith("```"):
-                content = content[:-3]
-            content = content.strip()
-            
-            # Parse JSON
-            data = json.loads(content)
-            
-            # Extract ideas
-            if isinstance(data, dict) and "ideas" in data:
-                ideas = data["ideas"]
-            elif isinstance(data, list):
-                ideas = data
-            else:
-                ideas = [data]
-            
-            # Validate and clean ideas
-            validated_ideas = []
-            for idea in ideas:
-                if self._validate_idea(idea):
-                    validated_ideas.append(self._clean_idea(idea))
-            
-            return validated_ideas
-            
-        except json.JSONDecodeError as e:
-            logger.warning(f"Failed to parse JSON: {e}, using fallback")
-            return self._fallback_parse(content)
+        text = self._clean_response_text(content)
+
+        candidates = [text]
+        json_block = self._extract_json_block(text)
+        if json_block and json_block != text:
+            candidates.append(json_block)
+
+        data = None
+        for candidate in candidates:
+            data = self._try_parse_json(candidate)
+            if data is not None:
+                break
+
+        if data is None:
+            logger.warning("Failed to parse JSON response, trying salvage")
+            salvaged = self._salvage_ideas(text)
+            if salvaged:
+                return salvaged
+            return self._fallback_parse(text)
+
+        # Extract ideas
+        if isinstance(data, dict) and "ideas" in data:
+            ideas = data["ideas"]
+        elif isinstance(data, list):
+            ideas = data
+        else:
+            ideas = [data]
+
+        if isinstance(ideas, dict):
+            ideas = [ideas]
+
+        # Validate and clean ideas
+        validated_ideas = []
+        for idea in ideas:
+            if isinstance(idea, dict) and self._validate_idea(idea):
+                validated_ideas.append(self._clean_idea(idea))
+
+        if not validated_ideas:
+            logger.warning("AI response contained no valid ideas, trying salvage")
+            salvaged = self._salvage_ideas(text)
+            if salvaged:
+                return salvaged
+
+        return validated_ideas
     
     
     def _validate_idea(self, idea: Dict[str, Any]) -> bool:
@@ -688,15 +885,31 @@ async def generate_ideas(
         prompt: Idea generation prompt
         context: Context dictionary (optional)
         num_ideas: Number of ideas to generate
-        provider: AI provider (gigachat, openai, anthropic, cohere, mock).
-            Defaults to settings.AI_PROVIDER.
+        provider: AI provider (cloudru, gigachat, openai, anthropic, cohere,
+            mock). Defaults to settings.AI_PROVIDER.
         model: Specific model (optional)
 
     Returns:
         Generated ideas and metadata.
     """
     context = context or {}
-    provider = (provider or settings.AI_PROVIDER or "gigachat").lower()
+    provider = (provider or settings.AI_PROVIDER or "cloudru").lower()
+
+    if provider == "cloudru":
+        if not settings.CLOUDRU_API_KEY:
+            logger.warning(
+                "cloud.ru API key is not set - falling back to mock provider"
+            )
+            return llm_service.generate_ideas_mock(prompt, context, num_ideas)
+        try:
+            return await llm_service.generate_ideas_cloudru(
+                prompt, context, num_ideas, model
+            )
+        except Exception as e:
+            if not settings.AI_FALLBACK_TO_MOCK:
+                raise
+            logger.warning(f"cloud.ru failed ({e}) - falling back to mock provider")
+            return llm_service.generate_ideas_mock(prompt, context, num_ideas)
 
     if provider == "gigachat":
         if not (settings.GIGACHAT_CLIENT_ID and settings.GIGACHAT_CLIENT_SECRET):
@@ -738,5 +951,5 @@ async def generate_ideas(
     else:
         raise ValueError(
             f"Unsupported provider: {provider}. "
-            "Use: gigachat, openai, anthropic, cohere or mock"
+            "Use: cloudru, gigachat, openai, anthropic, cohere or mock"
         )

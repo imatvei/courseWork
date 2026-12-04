@@ -6,7 +6,8 @@ import {
   ChatBubbleLeftIcon,
   ClockIcon,
   EyeIcon,
-  LightBulbIcon,
+  ExclamationTriangleIcon,
+  ListBulletIcon,
   PaperAirplaneIcon,
   SparklesIcon,
   UserIcon,
@@ -126,36 +127,71 @@ export default function IdeaDetailPage() {
               </div>
             )}
 
-            {analysis && (analysis.advantages?.length > 0 || analysis.risks?.length > 0) && (
-              <div className="mt-6 grid gap-3 sm:grid-cols-2">
-                {analysis.advantages?.length > 0 && (
-                  <div className="rounded-2xl border border-emerald-100 bg-emerald-50/60 p-4 dark:border-emerald-500/15 dark:bg-emerald-500/[0.07]">
-                    <h3 className="mb-2 flex items-center gap-1.5 text-sm font-bold text-emerald-700 dark:text-emerald-300">
-                      <SparklesIcon className="h-4 w-4" /> Преимущества
-                    </h3>
-                    <ul className="space-y-1.5 text-sm leading-relaxed text-emerald-800/90 dark:text-emerald-200/80">
-                      {analysis.advantages.map((a) => (
-                        <li key={a} className="flex gap-2">
-                          <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-emerald-500" />
-                          {a}
-                        </li>
-                      ))}
-                    </ul>
+            {analysis && (
+              <div className="mt-6 space-y-3">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="eyebrow">AI-анализ идеи</span>
+                  {analysis.provider && (
+                    <span className="badge badge-brand">{analysis.provider}</span>
+                  )}
+                  {analysis.model && (
+                    <span className="badge badge-neutral">{analysis.model}</span>
+                  )}
+                </div>
+
+                {(analysis.advantages?.length > 0 || analysis.risks?.length > 0) && (
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    {analysis.advantages?.length > 0 && (
+                      <div className="rounded-2xl border border-emerald-100 bg-emerald-50/60 p-4 dark:border-emerald-500/15 dark:bg-emerald-500/[0.07]">
+                        <h3 className="mb-2 flex items-center gap-1.5 text-sm font-bold text-emerald-700 dark:text-emerald-300">
+                          <SparklesIcon className="h-4 w-4" /> Плюсы
+                        </h3>
+                        <ul className="space-y-1.5 text-sm leading-relaxed text-emerald-800/90 dark:text-emerald-200/80">
+                          {analysis.advantages.map((a) => (
+                            <li key={a} className="flex gap-2">
+                              <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-emerald-500" />
+                              {a}
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+                    {analysis.risks?.length > 0 && (
+                      <div className="rounded-2xl border border-amber-100 bg-amber-50/60 p-4 dark:border-amber-500/15 dark:bg-amber-500/[0.07]">
+                        <h3 className="mb-2 flex items-center gap-1.5 text-sm font-bold text-amber-700 dark:text-amber-300">
+                          <ExclamationTriangleIcon className="h-4 w-4" /> Минусы и риски
+                        </h3>
+                        <ul className="space-y-1.5 text-sm leading-relaxed text-amber-800/90 dark:text-amber-200/80">
+                          {analysis.risks.map((r) => (
+                            <li key={r} className="flex gap-2">
+                              <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-amber-500" />
+                              {r}
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
                   </div>
                 )}
-                {analysis.risks?.length > 0 && (
-                  <div className="rounded-2xl border border-amber-100 bg-amber-50/60 p-4 dark:border-amber-500/15 dark:bg-amber-500/[0.07]">
-                    <h3 className="mb-2 flex items-center gap-1.5 text-sm font-bold text-amber-700 dark:text-amber-300">
-                      <LightBulbIcon className="h-4 w-4" /> Риски
+
+                {analysis.implementation_steps?.length > 0 && (
+                  <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 dark:border-white/10 dark:bg-white/[0.03]">
+                    <h3 className="mb-3 flex items-center gap-1.5 text-sm font-bold text-slate-700 dark:text-slate-200">
+                      <ListBulletIcon className="h-4 w-4" /> Шаги реализации
                     </h3>
-                    <ul className="space-y-1.5 text-sm leading-relaxed text-amber-800/90 dark:text-amber-200/80">
-                      {analysis.risks.map((r) => (
-                        <li key={r} className="flex gap-2">
-                          <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-amber-500" />
-                          {r}
+                    <ol className="space-y-2.5">
+                      {analysis.implementation_steps.map((step, index) => (
+                        <li
+                          key={`${index}-${step}`}
+                          className="flex gap-3 text-sm leading-relaxed text-slate-600 dark:text-slate-300"
+                        >
+                          <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-brand-100 text-xs font-bold text-brand-700 dark:bg-brand-500/15 dark:text-brand-300">
+                            {index + 1}
+                          </span>
+                          <span className="pt-0.5">{step}</span>
                         </li>
                       ))}
-                    </ul>
+                    </ol>
                   </div>
                 )}
               </div>

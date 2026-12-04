@@ -31,8 +31,18 @@ services:
       - ENVIRONMENT=development
       - DEBUG=true
       - CORS_ORIGINS=["http://localhost:5173","http://localhost:3000","http://127.0.0.1:5173","http://127.0.0.1:3000"]
-      # Sber GigaChat. Leave the credentials empty to use the offline mock provider.
-      - AI_PROVIDER=${AI_PROVIDER:-gigachat}
+      # cloud.ru Foundation Models. Leave the API key empty to use the offline
+      # mock provider automatically.
+      - AI_PROVIDER=${AI_PROVIDER:-cloudru}
+      - CLOUDRU_API_KEY=${CLOUDRU_API_KEY:-}
+      - CLOUDRU_BASE_URL=${CLOUDRU_BASE_URL:-https://foundation-models.api.cloud.ru/v1}
+      - CLOUDRU_MODEL=${CLOUDRU_MODEL:-GigaChat/GigaChat-4-708B-A41}
+      - CLOUDRU_TEMPERATURE=${CLOUDRU_TEMPERATURE:-0.5}
+      - CLOUDRU_MAX_TOKENS=${CLOUDRU_MAX_TOKENS:-4096}
+      - CLOUDRU_PROVIDER_SORT=${CLOUDRU_PROVIDER_SORT:-price}
+      - CLOUDRU_VERIFY_SSL=${CLOUDRU_VERIFY_SSL:-true}
+      - CLOUDRU_TRUST_ENV=${CLOUDRU_TRUST_ENV:-false}
+      # Direct Sber GigaChat API (optional alternative).
       - GIGACHAT_CLIENT_ID=${GIGACHAT_CLIENT_ID:-}
       - GIGACHAT_CLIENT_SECRET=${GIGACHAT_CLIENT_SECRET:-}
       - GIGACHAT_SCOPE=${GIGACHAT_SCOPE:-GIGACHAT_API_PERS}

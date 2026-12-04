@@ -142,8 +142,8 @@ export default function DashboardPage() {
               </span>
               <span className="badge bg-emerald-400/15 text-emerald-300">online</span>
             </div>
-            <p className="mt-4 font-display text-2xl font-extrabold">GigaChat</p>
-            <p className="mt-1 text-xs text-slate-400">Sber AI · mock fallback включён</p>
+            <p className="mt-4 font-display text-2xl font-extrabold">cloud.ru</p>
+            <p className="mt-1 text-xs text-slate-400">GigaChat · mock fallback включён</p>
             <div className="mt-4 flex items-end gap-1">
               {[38, 62, 48, 74, 56, 88, 70, 96].map((height, index) => (
                 <span

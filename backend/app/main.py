@@ -113,7 +113,8 @@ app = FastAPI(
     - 🎯 Project tracking
     
     ## Features
-    - Sber GigaChat powered idea generation
+    - cloud.ru Foundation Models (GigaChat) powered idea generation
+    - Direct Sber GigaChat API as an alternative provider
     - Optional OpenAI / Anthropic / Cohere providers
     - Offline mock provider (no API keys required)
     - Real-time collaboration
@@ -273,7 +274,7 @@ app.include_router(
     tags=["👥 Teams"]
 )
 
-# AI (Sber GigaChat)
+# AI (cloud.ru Foundation Models / GigaChat)
 app.include_router(
     ai.router,
     prefix="/api/ai",
@@ -339,6 +340,11 @@ async def health_check():
     # Check LLM services
     try:
         from app.llm_service import llm_service
+        health_status["services"]["cloudru"] = (
+            "configured"
+            if llm_service.cloudru_client_ready
+            else "not_configured (mock fallback)"
+        )
         health_status["services"]["gigachat"] = (
             "configured"
             if llm_service.gigachat_client_ready
@@ -368,7 +374,8 @@ async def app_info():
         "environment": settings.ENVIRONMENT,
         "debug": settings.DEBUG,
         "features": [
-            "GigaChat powered idea generation",
+            "cloud.ru Foundation Models (GigaChat) powered idea generation",
+            "Direct Sber GigaChat provider",
             "Multi-provider LLM support",
             "Offline mock provider",
             "Team collaboration",
@@ -377,6 +384,7 @@ async def app_info():
             "Real-time updates",
         ],
         "providers": {
+            "cloudru": bool(settings.CLOUDRU_API_KEY),
             "gigachat": bool(
                 settings.GIGACHAT_CLIENT_ID and settings.GIGACHAT_CLIENT_SECRET
             ),

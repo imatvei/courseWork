@@ -144,7 +144,7 @@ export default function AnalyticsPage() {
             <div className="rounded-2xl bg-gradient-to-br from-brand-600 to-violet-600 p-5 text-white shadow-md shadow-brand-600/20">
               <p className="text-xs font-medium uppercase tracking-wide text-white/70">Всего генераций</p>
               <p className="mt-1 font-display text-4xl font-extrabold">{aiUsage.total_generations ?? 0}</p>
-              <p className="mt-1 text-xs text-white/70">GigaChat + офлайн-провайдер mock</p>
+              <p className="mt-1 text-xs text-white/70">cloud.ru (GigaChat) + офлайн-провайдер mock</p>
             </div>
             {Object.keys(providers).length > 0 ? (
               <ul className="mt-4 space-y-2.5">

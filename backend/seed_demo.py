@@ -61,8 +61,8 @@ def seed() -> None:
             views_count=48,
             idea_metadata={"source": "demo"},
             ai_analysis={
-                "provider": "gigachat",
-                "model": "GigaChat",
+                "provider": "cloudru",
+                "model": "GigaChat/GigaChat-4-708B-A41",
                 "advantages": [
                     "Снижает долю неправильно отсортированных отходов",
                     "Повышает вовлечённость горожан",

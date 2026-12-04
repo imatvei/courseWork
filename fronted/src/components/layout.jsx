@@ -265,7 +265,7 @@ export default function Layout() {
         <footer className="mx-auto flex w-full max-w-[1440px] flex-col items-center justify-between gap-2 px-4 pb-8 pt-2 text-xs text-slate-400 sm:flex-row sm:px-6 lg:px-8 dark:text-slate-500">
           <p>Idea Platform · генерация и анализ проектных идей</p>
           <p className="flex items-center gap-1.5">
-            <ClockIcon className="h-3.5 w-3.5" /> AI-модуль: GigaChat / mock
+            <ClockIcon className="h-3.5 w-3.5" /> AI-модуль: cloud.ru / GigaChat / mock
           </p>
         </footer>
       </div>

@@ -501,8 +501,8 @@ class AIGenerateRequest(BaseModel):
     context: Optional[Dict[str, Any]] = None
     num_ideas: int = Field(default=5, ge=1, le=10)
     provider: str = Field(
-        default="gigachat",
-        pattern="^(openai|anthropic|cohere|gigachat|mock)$"
+        default="cloudru",
+        pattern="^(cloudru|openai|anthropic|cohere|gigachat|mock)$"
     )
     model: Optional[str] = None
     save_to_db: bool = False

@@ -2,12 +2,14 @@
 
 Платформа для генерации, обсуждения и реализации идей. Бэкенд — **FastAPI + PostgreSQL**,
 фронтенд — **React + Vite + Tailwind CSS**. Генерация идей выполняется через
-**Sber GigaChat**; если ключи не заданы, автоматически используется офлайн-провайдер
-`mock`, поэтому приложение работает без внешних сервисов.
+**cloud.ru Foundation Models** (OpenAI-совместимый API с моделями GigaChat); если
+API-ключ не задан, автоматически используется офлайн-провайдер `mock`, поэтому
+приложение работает без внешних сервисов.
 
 ## ✨ Возможности
 
-- 🤖 Генерация идей через Sber GigaChat (с fallback на mock)
+- 🤖 Генерация идей через cloud.ru Foundation Models (GigaChat, fallback на mock)
+- 🔌 Прямой Sber GigaChat API как альтернативный провайдер
 - 💡 Создание идей, категории, теги, голосование, комментарии
 - 🎯 Преобразование идей в проекты, этапы и прогресс
 - 👥 Команды и участники
@@ -24,7 +26,7 @@ project/
 │   │   ├── main.py         # точка входа, роутеры, health-check
 │   │   ├── models.py       # SQLAlchemy-модели
 │   │   ├── schemas.py      # Pydantic-схемы
-│   │   ├── llm_service.py  # GigaChat / mock / опциональные провайдеры
+│   │   ├── llm_service.py  # cloud.ru / GigaChat / mock / другие провайдеры
 │   │   ├── analytics.py    # сервис аналитики
 │   │   └── routers/        # auth, ideas, projects, teams, ai, analytics
 │   ├── alembic/            # миграции
@@ -51,13 +53,17 @@ SECRET_KEY=change-me
 ENVIRONMENT=development
 DEBUG=true
 
-AI_PROVIDER=gigachat
+AI_PROVIDER=cloudru
 AI_FALLBACK_TO_MOCK=true
-GIGACHAT_CLIENT_ID=
-GIGACHAT_CLIENT_SECRET=
-GIGACHAT_SCOPE=GIGACHAT_API_PERS
-GIGACHAT_MODEL=GigaChat
-GIGACHAT_VERIFY_SSL=false
+CLOUDRU_API_KEY=
+CLOUDRU_BASE_URL=https://foundation-models.api.cloud.ru/v1
+CLOUDRU_MODEL=GigaChat/GigaChat-4-708B-A41
+CLOUDRU_TEMPERATURE=0.5
+CLOUDRU_MAX_TOKENS=4096
+CLOUDRU_PROVIDER_SORT=price
+CLOUDRU_TIMEOUT=120
+CLOUDRU_VERIFY_SSL=true
+CLOUDRU_TRUST_ENV=false
 ```
 
 `fronted/.env`:
@@ -67,9 +73,32 @@ VITE_API_BASE_URL=http://localhost:8000/api
 VITE_API_URL=http://localhost:8000
 ```
 
-Ключи GigaChat выдаются в
-[GigaChat Studio](https://developers.sber.ru/portal/products/gigachat). Без них
-используется `mock` — детерминированная офлайн-генерация идей.
+### AI-провайдер cloud.ru
+
+1. Зарегистрируйтесь в [console.cloud.ru](https://console.cloud.ru).
+2. Откройте **AI Factory → Foundation Models → API-ключи**.
+3. Создайте сервисный аккаунт и API-ключ, сохраните **Key Secret**.
+4. Запишите его в `backend/.env`:
+
+```env
+CLOUDRU_API_KEY=ваш_ключ
+AI_PROVIDER=cloudru
+```
+
+Ключ передаётся в заголовке `Authorization: Bearer <key>` на
+`https://foundation-models.api.cloud.ru/v1/chat/completions`. Параметр
+`CLOUDRU_PROVIDER_SORT=price` просит cloud.ru выбрать самого дешёвого
+провайдера модели. Без ключа используется `mock` — детерминированная
+офлайн-генерация идей.
+
+`CLOUDRU_TRUST_ENV=false` означает прямое подключение к cloud.ru с игнорированием
+переменных `HTTP_PROXY`/`HTTPS_PROXY`. Если cloud.ru доступен только через
+VPN-прокси, установите `CLOUDRU_TRUST_ENV=true` и перезапустите backend.
+
+Прямой Sber GigaChat API остаётся доступен как альтернатива: заполните
+`GIGACHAT_CLIENT_ID` и `GIGACHAT_CLIENT_SECRET` из
+[GigaChat Studio](https://developers.sber.ru/portal/products/gigachat) и
+установите `AI_PROVIDER=gigachat`.
 
 ## ▶️ Запуск локально (Windows)
 
@@ -153,13 +182,15 @@ docker compose -f docker_compose.yml up --build
 - Backend: http://localhost:8000
 - PostgreSQL: localhost:5432
 
-Ключи GigaChat можно передать через переменные окружения оболочки:
+Ключ cloud.ru можно передать через переменные окружения оболочки:
 
 ```powershell
-$env:GIGACHAT_CLIENT_ID="..."
-$env:GIGACHAT_CLIENT_SECRET="..."
+$env:CLOUDRU_API_KEY="..."
 docker compose -f docker_compose.yml up --build
 ```
+
+Для прямого Sber GigaChat API используйте `GIGACHAT_CLIENT_ID` и
+`GIGACHAT_CLIENT_SECRET` и задайте `AI_PROVIDER=gigachat`.
 
 ## 🧪 Примеры запросов к API
 
@@ -179,6 +210,12 @@ Invoke-RestMethod -Uri http://localhost:8000/api/ai/generate -Method Post `
   -Headers @{ Authorization = "Bearer $($login.access_token)" } `
   -ContentType 'application/json' `
   -Body '{"prompt":"Идеи для умного города","num_ideas":3,"provider":"mock","save_to_db":true}'
+
+# Генерация через cloud.ru (после заполнения CLOUDRU_API_KEY)
+Invoke-RestMethod -Uri http://localhost:8000/api/ai/generate -Method Post `
+  -Headers @{ Authorization = "Bearer $($login.access_token)" } `
+  -ContentType 'application/json' `
+  -Body '{"prompt":"Идеи для умного города","num_ideas":3,"provider":"cloudru","save_to_db":true}'
 ```
 
 ## 🧰 Технологии
@@ -187,5 +224,5 @@ Invoke-RestMethod -Uri http://localhost:8000/api/ai/generate -Method Post `
 |------|-----------|
 | Backend | FastAPI 0.109, SQLAlchemy 2, Pydantic 2, psycopg 3, Alembic |
 | Auth | JWT (python-jose), passlib + bcrypt |
-| AI | Sber GigaChat (httpx + OAuth), mock fallback |
+| AI | cloud.ru Foundation Models (httpx, OpenAI-compatible), Sber GigaChat, mock fallback |
 | Frontend | React 18, Vite 5, React Router 6, Tailwind CSS 3, Heroicons |

@@ -1,10 +1,10 @@
 """
 AI Router
 
-Exposes Sber GigaChat powered idea generation.
+Exposes cloud.ru Foundation Models (GigaChat) powered idea generation.
 
-The service automatically falls back to the offline mock provider when no
-GigaChat credentials are configured, so the platform works out of the box.
+The service automatically falls back to the offline mock provider when the
+cloud.ru API key is not configured, so the platform works out of the box.
 """
 
 from typing import Any, List
@@ -28,7 +28,8 @@ async def generate_ai_ideas(
     current_user: User = Depends(get_current_active_user),
 ) -> Any:
     """
-    Generate ideas with GigaChat (or another configured provider).
+    Generate ideas with cloud.ru Foundation Models (or another configured
+    provider).
 
     If `save_to_db` is true, every generated idea is stored as a draft idea
     owned by the current user.
@@ -42,29 +43,37 @@ async def generate_ai_ideas(
     )
 
     if request.save_to_db:
+        created_ideas = []
         for item in result.get("ideas", []):
-            db.add(
-                Idea(
-                    author_id=current_user.id,
-                    title=item.get("title", "Untitled Idea")[:500],
-                    description=item.get("description", ""),
-                    category=item.get("category")
-                    if item.get("category")
-                    in ("innovation", "improvement", "feature", "product")
-                    else "innovation",
-                    tags=[],
-                    status="draft",
-                    ai_analysis={
-                        "provider": result.get("provider"),
-                        "model": result.get("model"),
-                        "advantages": item.get("advantages", []),
-                        "risks": item.get("risks", []),
-                        "implementation_steps": item.get(
-                            "implementation_steps", []
-                        ),
-                    },
-                )
+            idea = Idea(
+                author_id=current_user.id,
+                title=item.get("title", "Untitled Idea")[:500],
+                description=item.get("description", ""),
+                category=item.get("category")
+                if item.get("category")
+                in ("innovation", "improvement", "feature", "product")
+                else "innovation",
+                tags=[],
+                status="draft",
+                ai_analysis={
+                    "provider": result.get("provider"),
+                    "model": result.get("model"),
+                    "advantages": item.get("advantages", []),
+                    "risks": item.get("risks", []),
+                    "implementation_steps": item.get(
+                        "implementation_steps", []
+                    ),
+                },
             )
+            db.add(idea)
+            created_ideas.append((item, idea))
+
+        # Flush so PostgreSQL assigns integer primary keys, then expose them
+        # to the client so every generated idea can be opened immediately.
+        db.flush()
+        for item, idea in created_ideas:
+            item["id"] = idea.id
+
         db.commit()
 
     return result
@@ -77,6 +86,10 @@ async def list_providers(current_user: User = Depends(get_current_active_user)):
         "default": settings.AI_PROVIDER,
         "fallback_to_mock": settings.AI_FALLBACK_TO_MOCK,
         "providers": {
+            "cloudru": {
+                "configured": bool(settings.CLOUDRU_API_KEY),
+                "model": settings.CLOUDRU_MODEL,
+            },
             "gigachat": {
                 "configured": bool(
                     settings.GIGACHAT_CLIENT_ID

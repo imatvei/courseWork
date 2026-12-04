@@ -10,7 +10,7 @@ const FEATURES = [
   {
     icon: SparklesIcon,
     title: 'AI-генерация идей',
-    text: 'Sber GigaChat предлагает концепции, риски и шаги реализации.',
+    text: 'GigaChat через cloud.ru предлагает концепции, риски и шаги реализации.',
   },
   {
     icon: ChartBarIcon,
