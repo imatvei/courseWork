@@ -1,0 +1,33 @@
+<!-- frontend/public/logo.svg -->
+<svg width="200" height="200" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+  <!-- Круг фона -->
+  <circle cx="100" cy="100" r="90" fill="#6366f1" opacity="0.1"/>
+  
+  <!-- Лампочка -->
+  <g transform="translate(100, 70)">
+    <!-- Колба лампы -->
+    <path d="M -25 0 Q -25 -35, 0 -45 Q 25 -35, 25 0 L 20 15 Q 20 20, 15 20 L -15 20 Q -20 20, -20 15 Z" 
+          fill="#6366f1" stroke="#4f46e5" stroke-width="2"/>
+    
+    <!-- Цоколь -->
+    <rect x="-18" y="20" width="36" height="8" rx="2" fill="#9ca3af"/>
+    <rect x="-15" y="28" width="30" height="4" rx="1" fill="#9ca3af"/>
+    <rect x="-12" y="32" width="24" height="4" rx="1" fill="#9ca3af"/>
+    
+    <!-- Нить накала -->
+    <path d="M -8 -10 Q -8 -20, 0 -25 Q 8 -20, 8 -10" 
+          fill="none" stroke="#fbbf24" stroke-width="2" stroke-linecap="round"/>
+    
+    <!-- Искры вдохновения -->
+    <circle cx="-30" cy="-30" r="3" fill="#fbbf24" opacity="0.8"/>
+    <circle cx="30" cy="-35" r="2" fill="#fbbf24" opacity="0.6"/>
+    <circle cx="-35" cy="-15" r="2" fill="#fbbf24" opacity="0.7"/>
+    <circle cx="35" cy="-20" r="2.5" fill="#fbbf24" opacity="0.9"/>
+  </g>
+  
+  <!-- Текст -->
+  <text x="100" y="170" font-family="Arial, sans-serif" font-size="24" 
+        font-weight="bold" fill="#1f2937" text-anchor="middle">
+    Idea Platform
+  </text>
+</svg>

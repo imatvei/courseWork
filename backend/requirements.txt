@@ -1,0 +1,33 @@
+# Core
+fastapi==0.109.0
+uvicorn[standard]==0.27.0
+python-multipart==0.0.6
+
+# Database (psycopg3 - работает на Windows!)
+sqlalchemy==2.0.25
+psycopg[binary]==3.3.4
+alembic==1.13.1
+
+# Authentication
+python-jose[cryptography]==3.3.0
+passlib[bcrypt]==1.7.4
+bcrypt==4.0.1
+email-validator==2.4.0
+
+# Settings
+pydantic==2.5.3
+pydantic-settings==2.1.0
+python-dotenv==1.0.0
+
+# Security
+slowapi==0.1.9
+
+# AI
+# GigaChat is called over plain HTTP (httpx), so no SDK is required.
+# OpenAI stays optional; remove this line if you do not need it.
+openai==1.10.0
+httpx==0.29.0
+tenacity==9.2.1
+
+# Utils
+python-dateutil==2.8.2

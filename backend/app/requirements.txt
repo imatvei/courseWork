@@ -1,0 +1,3 @@
+# rate limiting
+slowapi==0.1.9
+python-multipart==0.0.6
