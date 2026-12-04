@@ -203,6 +203,13 @@ class Idea(Base):
     comments = relationship("Comment", back_populates="idea", cascade="all, delete-orphan")
     project = relationship("Project", back_populates="idea", uselist=False)  # One-to-one
     attachments = relationship("Attachment", back_populates="idea", cascade="all, delete-orphan")
+    reviews = relationship("IdeaReview", back_populates="idea", cascade="all, delete-orphan")
+    validation_page = relationship(
+        "ValidationPage",
+        back_populates="idea",
+        uselist=False,
+        cascade="all, delete-orphan",
+    )
     
     # Indexes
     __table_args__ = (
@@ -215,6 +222,128 @@ class Idea(Base):
     
     def __repr__(self):
         return f"<Idea(id={self.id}, title='{self.title[:30]}...', status='{self.status}')>"
+
+
+# ==================== AI Board Review Model ====================
+
+class IdeaReview(Base):
+    """AI board review for an idea (multi-persona evaluation)."""
+
+    __tablename__ = "idea_reviews"
+
+    id = Column(Integer, primary_key=True, index=True)
+    idea_id = Column(
+        Integer, ForeignKey("ideas.id", ondelete="CASCADE"), nullable=False
+    )
+    reviewer_id = Column(
+        Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
+
+    provider = Column(String(50), nullable=False)
+    model = Column(String(255), nullable=True)
+    verdict = Column(String(20), nullable=False, default="pivot")  # go, pivot, stop
+    score = Column(Integer, nullable=False, default=0)
+    payload = Column(JSON, default=dict, nullable=True)
+
+    created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
+
+    idea = relationship("Idea", back_populates="reviews")
+    reviewer = relationship("User")
+
+    __table_args__ = (
+        Index("idx_idea_review_idea", "idea_id"),
+        Index("idx_idea_review_created", "created_at"),
+    )
+
+    def __repr__(self):
+        return (
+            f"<IdeaReview(id={self.id}, idea_id={self.idea_id}, "
+            f"verdict='{self.verdict}', score={self.score})>"
+        )
+
+
+# ==================== Validation Landing Models ====================
+
+class ValidationPage(Base):
+    """Public landing page used to validate demand for an idea."""
+
+    __tablename__ = "validation_pages"
+
+    id = Column(Integer, primary_key=True, index=True)
+    idea_id = Column(
+        Integer,
+        ForeignKey("ideas.id", ondelete="CASCADE"),
+        nullable=False,
+        unique=True,
+    )
+    created_by = Column(
+        Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+    )
+
+    slug = Column(String(100), unique=True, nullable=False, index=True)
+    headline = Column(String(500), nullable=False)
+    subheadline = Column(String(500), nullable=True)
+    description = Column(Text, nullable=True)
+    benefits = Column(JSON, default=list, nullable=True)
+    cta_label = Column(String(100), default="Оставить заявку", nullable=False)
+    survey_question = Column(String(500), nullable=True)
+    survey_options = Column(JSON, default=list, nullable=True)
+
+    is_active = Column(Boolean, default=True, nullable=False)
+    views_count = Column(Integer, default=0, nullable=False)
+    responses_count = Column(Integer, default=0, nullable=False)
+
+    created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
+    updated_at = Column(
+        DateTime, default=datetime.utcnow, onupdate=datetime.utcnow, nullable=False
+    )
+
+    idea = relationship("Idea", back_populates="validation_page")
+    creator = relationship("User")
+    responses = relationship(
+        "ValidationResponse", back_populates="page", cascade="all, delete-orphan"
+    )
+
+    __table_args__ = (
+        Index("idx_validation_page_idea", "idea_id"),
+        Index("idx_validation_page_slug", "slug"),
+    )
+
+    def __repr__(self):
+        return f"<ValidationPage(id={self.id}, slug='{self.slug}')>"
+
+
+class ValidationResponse(Base):
+    """A visitor response submitted on a validation landing page."""
+
+    __tablename__ = "validation_responses"
+
+    id = Column(Integer, primary_key=True, index=True)
+    page_id = Column(
+        Integer,
+        ForeignKey("validation_pages.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+
+    name = Column(String(255), nullable=True)
+    email = Column(String(255), nullable=True)
+    interest = Column(String(20), nullable=True)  # yes, maybe, no
+    comment = Column(Text, nullable=True)
+
+    created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
+
+    page = relationship("ValidationPage", back_populates="responses")
+
+    __table_args__ = (
+        Index("idx_validation_response_page", "page_id"),
+        Index("idx_validation_response_created", "created_at"),
+    )
+
+    def __repr__(self):
+        return (
+            f"<ValidationResponse(id={self.id}, page_id={self.page_id}, "
+            f"interest='{self.interest}')>"
+        )
 
 
 # ==================== Project Model ====================

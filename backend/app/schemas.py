@@ -690,6 +690,90 @@ class ValidationErrorResponse(BaseModel):
     errors: List[Dict[str, Any]]
 
 
+# ==================== AI Board Review & Validation ====================
+
+class BoardReviewResponse(BaseModel):
+    """AI board review of an idea."""
+    id: Optional[int] = None
+    idea_id: int
+    provider: str
+    model: Optional[str] = None
+    verdict: str = "pivot"
+    score: int = 0
+    summary: Optional[str] = None
+    personas: List[Dict[str, Any]] = Field(default_factory=list)
+    kill_criteria: List[str] = Field(default_factory=list)
+    next_step: Optional[str] = None
+    roadmap: List[Dict[str, Any]] = Field(default_factory=list)
+    created_at: Optional[datetime] = None
+
+
+class ValidationPageCreate(BaseModel):
+    """Request to generate a validation landing page."""
+    provider: Optional[str] = Field(
+        None, pattern="^(cloudru|openai|anthropic|cohere|gigachat|mock)$"
+    )
+    model: Optional[str] = None
+    regenerate: bool = False
+
+
+class ValidationPageResponse(BaseModel):
+    """Owner-facing validation page with counters."""
+    id: int
+    idea_id: int
+    slug: str
+    headline: str
+    subheadline: Optional[str] = None
+    description: Optional[str] = None
+    benefits: List[str] = Field(default_factory=list)
+    cta_label: str = "Оставить заявку"
+    survey_question: Optional[str] = None
+    survey_options: List[str] = Field(default_factory=list)
+    is_active: bool = True
+    views_count: int = 0
+    responses_count: int = 0
+    created_at: datetime
+    updated_at: datetime
+
+    class Config:
+        from_attributes = True
+
+
+class ValidationPublicResponse(BaseModel):
+    """Public validation page content."""
+    slug: str
+    headline: str
+    subheadline: Optional[str] = None
+    description: Optional[str] = None
+    benefits: List[str] = Field(default_factory=list)
+    cta_label: str = "Оставить заявку"
+    survey_question: Optional[str] = None
+    survey_options: List[str] = Field(default_factory=list)
+    idea_title: str
+    author_name: Optional[str] = None
+
+
+class ValidationResponseCreate(BaseModel):
+    """Visitor response for a validation page."""
+    name: Optional[str] = Field(None, max_length=255)
+    email: Optional[str] = Field(None, max_length=255)
+    interest: Optional[str] = Field(None, pattern="^(yes|maybe|no)$")
+    comment: Optional[str] = Field(None, max_length=2000)
+
+
+class ValidationSubmitResponse(BaseModel):
+    """Result of submitting a validation response."""
+    ok: bool = True
+    message: str = "Спасибо! Ваш ответ сохранён."
+
+
+class ValidationStatsResponse(BaseModel):
+    """Owner-facing statistics for a validation page."""
+    page: ValidationPageResponse
+    interest_breakdown: Dict[str, int] = Field(default_factory=dict)
+    responses: List[Dict[str, Any]] = Field(default_factory=list)
+
+
 
 IdeaResponse.model_rebuild()
 CommentResponse.model_rebuild()

@@ -5,10 +5,12 @@ import {
   ChatBubbleLeftIcon,
   EyeIcon,
   FunnelIcon,
+  GlobeAltIcon,
   LightBulbIcon,
   MagnifyingGlassIcon,
   PlusIcon,
   SparklesIcon,
+  UserIcon,
   XMarkIcon,
 } from '@heroicons/react/24/outline'
 import { ideasAPI } from '../services/api'
@@ -26,7 +28,9 @@ const EMPTY_FORM = { title: '', description: '', category: 'innovation', tags: '
 
 export default function IdeasPage() {
   const { success, error: notifyError } = useNotification()
-  const [ideas, setIdeas] = useState([])
+  const [tab, setTab] = useState('my')
+  const [myIdeas, setMyIdeas] = useState([])
+  const [allIdeas, setAllIdeas] = useState([])
   const [loading, setLoading] = useState(true)
   const [search, setSearch] = useState('')
   const [category, setCategory] = useState('')
@@ -37,29 +41,19 @@ export default function IdeasPage() {
   const loadIdeas = async () => {
     setLoading(true)
     try {
-      const [data, myData] = await Promise.all([
+      const [myData, publicData] = await Promise.all([
+        ideasAPI.getMy({ limit: 100 }).catch(() => []),
         ideasAPI.getAll({
-          limit: 60,
+          limit: 100,
           ...(category ? { category } : {}),
           ...(search.trim() ? { search: search.trim() } : {}),
         }),
-        // The public list hides drafts; merge the user's own ideas so that
-        // AI-generated drafts are visible too.
-        category || search.trim()
-          ? Promise.resolve([])
-          : ideasAPI.getMy({ limit: 60 }).catch(() => []),
       ])
       const toList = (value) => (Array.isArray(value) ? value : value.items || [])
-      const published = toList(data)
-      const merged = new Map(published.map((idea) => [idea.id, idea]))
-      for (const idea of toList(myData)) {
-        merged.set(idea.id, idea)
-      }
-      setIdeas(
-        [...merged.values()].sort(
-          (a, b) => new Date(b.created_at) - new Date(a.created_at),
-        ),
-      )
+      const sortNewest = (list) =>
+        [...list].sort((a, b) => new Date(b.created_at) - new Date(a.created_at))
+      setMyIdeas(sortNewest(toList(myData)))
+      setAllIdeas(sortNewest(toList(publicData)))
     } catch (err) {
       notifyError(err.response?.data?.detail || 'Не удалось загрузить идеи')
     } finally {
@@ -71,6 +65,20 @@ export default function IdeasPage() {
     loadIdeas()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [category])
+
+  const filteredMyIdeas = useMemo(() => {
+    const term = search.trim().toLowerCase()
+    return myIdeas.filter((idea) => {
+      if (category && idea.category !== category) return false
+      if (!term) return true
+      return (
+        idea.title?.toLowerCase().includes(term) ||
+        idea.description?.toLowerCase().includes(term)
+      )
+    })
+  }, [myIdeas, category, search])
+
+  const displayedIdeas = tab === 'my' ? filteredMyIdeas : allIdeas
 
   const submitSearch = (event) => {
     event.preventDefault()
@@ -90,10 +98,11 @@ export default function IdeasPage() {
           .map((t) => t.trim())
           .filter(Boolean),
       }
-      const created = await ideasAPI.create(payload)
-      setIdeas((prev) => [created, ...prev])
+      await ideasAPI.create(payload)
       setForm(EMPTY_FORM)
       setShowForm(false)
+      setTab('my')
+      await loadIdeas()
       success('Идея создана')
     } catch (err) {
       const detail = err.response?.data?.detail
@@ -115,11 +124,11 @@ export default function IdeasPage() {
 
   const stats = useMemo(
     () => ({
-      total: ideas.length,
-      approved: ideas.filter((i) => i.status === 'approved' || i.status === 'implemented').length,
-      votes: ideas.reduce((sum, i) => sum + (i.votes_count || 0), 0),
+      total: displayedIdeas.length,
+      approved: displayedIdeas.filter((i) => i.status === 'approved' || i.status === 'implemented').length,
+      votes: displayedIdeas.reduce((sum, i) => sum + (i.votes_count || 0), 0),
     }),
-    [ideas],
+    [displayedIdeas],
   )
 
   return (
@@ -129,7 +138,7 @@ export default function IdeasPage() {
           <p className="eyebrow mb-1">Банк идей</p>
           <h1 className="page-title">Идеи</h1>
           <p className="page-subtitle">
-            {stats.total} идей · {stats.approved} одобрено · {stats.votes} голосов
+            Мои идеи: {myIdeas.length} · Всего доступно: {allIdeas.length} · {stats.approved} одобрено
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -141,6 +150,45 @@ export default function IdeasPage() {
             {showForm ? 'Закрыть' : 'Новая идея'}
           </button>
         </div>
+      </div>
+
+      <div className="flex w-fit flex-wrap items-center gap-1 rounded-2xl border border-slate-200 bg-white p-1 dark:border-white/10 dark:bg-white/[0.03]">
+        <button
+          type="button"
+          onClick={() => setTab('my')}
+          className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition ${
+            tab === 'my'
+              ? 'bg-brand-600 text-white shadow-sm'
+              : 'text-slate-500 hover:bg-slate-100 hover:text-slate-700 dark:text-slate-400 dark:hover:bg-white/[0.06] dark:hover:text-slate-200'
+          }`}
+        >
+          <UserIcon className="h-4 w-4" /> Мои идеи
+          <span
+            className={`rounded-full px-2 py-0.5 text-[11px] ${
+              tab === 'my' ? 'bg-white/20' : 'bg-slate-100 text-slate-500 dark:bg-white/[0.08] dark:text-slate-400'
+            }`}
+          >
+            {myIdeas.length}
+          </span>
+        </button>
+        <button
+          type="button"
+          onClick={() => setTab('all')}
+          className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition ${
+            tab === 'all'
+              ? 'bg-brand-600 text-white shadow-sm'
+              : 'text-slate-500 hover:bg-slate-100 hover:text-slate-700 dark:text-slate-400 dark:hover:bg-white/[0.06] dark:hover:text-slate-200'
+          }`}
+        >
+          <GlobeAltIcon className="h-4 w-4" /> Все идеи
+          <span
+            className={`rounded-full px-2 py-0.5 text-[11px] ${
+              tab === 'all' ? 'bg-white/20' : 'bg-slate-100 text-slate-500 dark:bg-white/[0.08] dark:text-slate-400'
+            }`}
+          >
+            {allIdeas.length}
+          </span>
+        </button>
       </div>
 
       {showForm && (
@@ -246,14 +294,18 @@ export default function IdeasPage() {
 
       {loading ? (
         <LoadingSpinner text="Загрузка идей..." />
-      ) : ideas.length === 0 ? (
+      ) : displayedIdeas.length === 0 ? (
         <div className="empty-state">
           <span className="mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-brand-50 text-brand-500 dark:bg-brand-500/10 dark:text-brand-300">
             <LightBulbIcon className="h-7 w-7" />
           </span>
-          <h3 className="font-display text-lg font-bold text-slate-900 dark:text-white">Идей пока нет</h3>
+          <h3 className="font-display text-lg font-bold text-slate-900 dark:text-white">
+            {tab === 'my' ? 'У вас пока нет идей' : 'Идей пока нет'}
+          </h3>
           <p className="mt-1 max-w-sm text-sm text-slate-500 dark:text-slate-400">
-            Создайте первую идею вручную или сгенерируйте несколько концепций с помощью AI.
+            {tab === 'my'
+              ? 'Создайте первую идею вручную или сгенерируйте несколько концепций с помощью AI — они появятся здесь.'
+              : 'В общем банке пока пусто. Загляните позже или поделитесь своей идеей.'}
           </p>
           <div className="mt-5 flex flex-wrap justify-center gap-2">
             <button type="button" onClick={() => setShowForm(true)} className="btn btn-primary">
@@ -266,7 +318,7 @@ export default function IdeasPage() {
         </div>
       ) : (
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-          {ideas.map((idea) => (
+          {displayedIdeas.map((idea) => (
             <article key={idea.id} className="card card-interactive group relative flex flex-col overflow-hidden p-5">
               <span className="absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r from-brand-500 via-violet-500 to-fuchsia-500 opacity-0 transition group-hover:opacity-100" />
               <div className="mb-3 flex items-start justify-between gap-2">

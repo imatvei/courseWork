@@ -9,6 +9,10 @@ API-ключ не задан, автоматически используетс�
 ## ✨ Возможности
 
 - 🤖 Генерация идей через cloud.ru Foundation Models (GigaChat, fallback на mock)
+- 🧑‍⚖️ **AI-Совет**: клиент, инвестор и техдиректор оценивают идею, выносят
+  вердикт `go/pivot/stop`, критерии остановки и план на 30/60/90 дней
+- 🧪 **Лендинг валидации**: AI генерирует публичную страницу спроса, собирает
+  ответы посетителей и показывает конверсию
 - 🔌 Прямой Sber GigaChat API как альтернативный провайдер
 - 💡 Создание идей, категории, теги, голосование, комментарии
 - 🎯 Преобразование идей в проекты, этапы и прогресс
@@ -28,7 +32,7 @@ project/
 │   │   ├── schemas.py      # Pydantic-схемы
 │   │   ├── llm_service.py  # cloud.ru / GigaChat / mock / другие провайдеры
 │   │   ├── analytics.py    # сервис аналитики
-│   │   └── routers/        # auth, ideas, projects, teams, ai, analytics
+│   │   └── routers/        # auth, ideas, projects, teams, ai, validation, analytics
 │   ├── alembic/            # миграции
 │   ├── requirements.txt
 │   └── Dockerfile
@@ -152,7 +156,9 @@ cd backend
 .\venv\Scripts\python.exe seed_demo.py
 ```
 
-Скрипт пересоздаёт таблицы (только для локальной разработки) и создаёт аккаунты:
+Скрипт пересоздаёт таблицы (только для локальной разработки) и создаёт аккаунты,
+4 идеи, команду, проект, готовый AI-Совет и демонстрационный лендинг
+`http://localhost:5173/validate/smart-waste-demo`.
 
 | Роль | Email | Пароль |
 |------|-------|--------|
@@ -216,6 +222,22 @@ Invoke-RestMethod -Uri http://localhost:8000/api/ai/generate -Method Post `
   -Headers @{ Authorization = "Bearer $($login.access_token)" } `
   -ContentType 'application/json' `
   -Body '{"prompt":"Идеи для умного города","num_ideas":3,"provider":"cloudru","save_to_db":true}'
+
+# AI-Совет по идее №1 (вердикт, оценка, критерии остановки, план)
+Invoke-RestMethod -Uri http://localhost:8000/api/ai/ideas/1/review -Method Post `
+  -Headers @{ Authorization = "Bearer $($login.access_token)" }
+
+# Создать публичный лендинг валидации для своей идеи
+Invoke-RestMethod -Uri http://localhost:8000/api/ai/ideas/1/landing -Method Post `
+  -Headers @{ Authorization = "Bearer $($login.access_token)" } `
+  -ContentType 'application/json' `
+  -Body '{"regenerate":false}'
+
+# Публичная страница и ответ посетителя (без авторизации)
+Invoke-RestMethod -Uri http://localhost:8000/api/validate/smart-waste-demo
+Invoke-RestMethod -Uri http://localhost:8000/api/validate/smart-waste-demo/responses -Method Post `
+  -ContentType 'application/json' `
+  -Body '{"name":"Иван","interest":"yes","comment":"Хочу попробовать"}'
 ```
 
 ## 🧰 Технологии

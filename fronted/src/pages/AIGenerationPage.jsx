@@ -6,22 +6,60 @@ import {
   ExclamationTriangleIcon,
   ListBulletIcon,
   SparklesIcon,
+  XMarkIcon,
 } from '@heroicons/react/24/outline'
 import { aiAPI } from '../services/api'
 import { useNotification } from '../contexts/NotificationContext'
 import LoadingSpinner from '../components/LoadingSpinner'
 import { categoryLabel } from '../utils/format'
 
-const DEFAULT_PROMPT = 'Предложи идеи для улучшения городской среды с помощью технологий'
+const STUDIO_STORAGE_KEY = 'ai-studio-state-v1'
+
+const PROMPT_EXAMPLES = [
+  {
+    label: 'Умный город',
+    prompt: 'Предложи идеи для улучшения городской среды с помощью технологий',
+  },
+  {
+    label: 'Экология',
+    prompt: 'Придумай идеи для экологических проектов и снижения отходов',
+  },
+  {
+    label: 'Образование',
+    prompt: 'Предложи идеи для современной образовательной платформы с AI-помощником',
+  },
+  {
+    label: 'Здоровье',
+    prompt: 'Придумай идеи для цифровых сервисов здоровья и профилактики заболеваний',
+  },
+]
+
+function readStudioState() {
+  try {
+    const raw = sessionStorage.getItem(STUDIO_STORAGE_KEY)
+    return raw ? JSON.parse(raw) : null
+  } catch {
+    return null
+  }
+}
+
+function writeStudioState(state) {
+  try {
+    sessionStorage.setItem(STUDIO_STORAGE_KEY, JSON.stringify(state))
+  } catch {
+    // sessionStorage may be unavailable in private mode — ignore.
+  }
+}
 
 export default function AIGenerationPage() {
   const { success, error: notifyError } = useNotification()
+  const [initialState] = useState(() => readStudioState())
   const [providers, setProviders] = useState(null)
-  const [provider, setProvider] = useState('mock')
-  const [prompt, setPrompt] = useState(DEFAULT_PROMPT)
-  const [numIdeas, setNumIdeas] = useState(3)
-  const [saveToDb, setSaveToDb] = useState(true)
-  const [result, setResult] = useState(null)
+  const [provider, setProvider] = useState(initialState?.provider || 'mock')
+  const [prompt, setPrompt] = useState(initialState?.prompt || '')
+  const [numIdeas, setNumIdeas] = useState(initialState?.numIdeas || 3)
+  const [saveToDb, setSaveToDb] = useState(initialState?.saveToDb ?? true)
+  const [result, setResult] = useState(initialState?.result || null)
   const [loading, setLoading] = useState(false)
 
   useEffect(() => {
@@ -40,7 +78,11 @@ export default function AIGenerationPage() {
               : isConfigured('gigachat')
                 ? 'gigachat'
                 : 'mock'
-        setProvider(preferred)
+        const savedProvider = initialState?.provider
+        const canUseSaved =
+          savedProvider &&
+          (savedProvider === 'mock' || isConfigured(savedProvider))
+        setProvider(canUseSaved ? savedProvider : preferred)
       })
       .catch(() => {
         if (!cancelled) setProviders({ providers: { mock: { configured: true } }, default: 'mock' })
@@ -48,7 +90,11 @@ export default function AIGenerationPage() {
     return () => {
       cancelled = true
     }
-  }, [])
+  }, [initialState])
+
+  useEffect(() => {
+    writeStudioState({ prompt, numIdeas, saveToDb, provider, result })
+  }, [prompt, numIdeas, saveToDb, provider, result])
 
   const handleGenerate = async (event) => {
     event.preventDefault()
@@ -113,8 +159,21 @@ export default function AIGenerationPage() {
               onChange={(e) => setPrompt(e.target.value)}
               maxLength={2000}
               className="textarea"
-              placeholder="Опишите область, для которой нужны идеи..."
+              placeholder="Например: Предложи идеи для улучшения городской среды с помощью технологий"
             />
+            <div className="mt-2 flex flex-wrap items-center gap-1.5">
+              <span className="text-[11px] font-medium text-slate-400">Примеры:</span>
+              {PROMPT_EXAMPLES.map((example) => (
+                <button
+                  key={example.label}
+                  type="button"
+                  onClick={() => setPrompt(example.prompt)}
+                  className="badge badge-neutral transition hover:bg-brand-50 hover:text-brand-600 dark:hover:bg-brand-500/15 dark:hover:text-brand-200"
+                >
+                  {example.label}
+                </button>
+              ))}
+            </div>
             <div className="mt-1.5 flex items-center justify-between text-xs text-slate-400">
               <span>Минимум 10 символов</span>
               <span>{prompt.length}/2000</span>
@@ -211,14 +270,14 @@ export default function AIGenerationPage() {
                   с анализом преимуществ, рисков и планом реализации.
                 </p>
                 <div className="mt-5 flex flex-wrap justify-center gap-2">
-                  {['Умный город', 'Экология', 'Образование', 'AI-сервисы'].map((hint) => (
+                  {PROMPT_EXAMPLES.map((example) => (
                     <button
-                      key={hint}
+                      key={example.label}
                       type="button"
-                      onClick={() => setPrompt(`Предложи идеи в сфере «${hint.toLowerCase()}» с использованием современных технологий`)}
+                      onClick={() => setPrompt(example.prompt)}
                       className="badge badge-neutral transition hover:bg-brand-50 hover:text-brand-600 dark:hover:bg-brand-500/15 dark:hover:text-brand-200"
                     >
-                      {hint}
+                      {example.label}
                     </button>
                   ))}
                 </div>
@@ -230,14 +289,24 @@ export default function AIGenerationPage() {
                 <span className="badge badge-brand">Провайдер: {result.provider}</span>
                 <span className="badge badge-neutral">Модель: {result.model}</span>
                 <span className="badge badge-neutral">Токенов: {result.tokens_used}</span>
-                {saveToDb && (
-                  <Link
-                    to="/ideas"
-                    className="ml-auto inline-flex items-center gap-1 font-semibold text-brand-600 hover:text-brand-500 dark:text-brand-300"
+                <div className="ml-auto flex items-center gap-3">
+                  {saveToDb && (
+                    <Link
+                      to="/ideas"
+                      className="inline-flex items-center gap-1 font-semibold text-brand-600 hover:text-brand-500 dark:text-brand-300"
+                    >
+                      Посмотреть идеи <ArrowRightIcon className="h-3.5 w-3.5" />
+                    </Link>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setResult(null)}
+                    className="inline-flex items-center gap-1 font-medium text-slate-400 transition hover:text-slate-600 dark:hover:text-slate-200"
+                    title="Очистить результаты"
                   >
-                    Посмотреть идеи <ArrowRightIcon className="h-3.5 w-3.5" />
-                  </Link>
-                )}
+                    <XMarkIcon className="h-3.5 w-3.5" /> Очистить
+                  </button>
+                </div>
               </div>
 
               {provider !== 'mock' && result.provider === 'mock' && (

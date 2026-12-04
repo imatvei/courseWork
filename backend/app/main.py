@@ -33,7 +33,7 @@ from app.database import (
     engine,
     settings,
 )
-from app.routers import ai, analytics, auth, ideas, projects, teams
+from app.routers import ai, analytics, auth, ideas, projects, teams, validation
 
 # ==================== Logging Configuration ====================
 
@@ -279,6 +279,13 @@ app.include_router(
     ai.router,
     prefix="/api/ai",
     tags=["🤖 AI"]
+)
+
+# Public validation landing pages (no authentication)
+app.include_router(
+    validation.router,
+    prefix="/api/validate",
+    tags=["🧪 Validation"]
 )
 
 # Analytics

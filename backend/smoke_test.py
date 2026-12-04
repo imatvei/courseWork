@@ -179,6 +179,41 @@ def main() -> int:
         )
         check("ai returns ideas", all(i.get("title") for i in gen.get("ideas", [])))
 
+        # AI-Совет and validation landing (seeded demo data)
+        review = client.get("/ai/ideas/1/review")
+        check(
+            "board review",
+            review.status_code == 200 and len(review.json().get("personas", [])) == 3,
+            review.json().get("verdict") if review.status_code == 200 else review.status_code,
+        )
+        landing = client.get("/ai/ideas/1/landing")
+        check(
+            "validation landing",
+            landing.status_code == 200 and bool(landing.json().get("slug")),
+            landing.json().get("slug") if landing.status_code == 200 else landing.status_code,
+        )
+        stats = client.get("/ai/ideas/1/landing/stats")
+        check(
+            "landing stats",
+            stats.status_code == 200 and "interest_breakdown" in stats.json(),
+        )
+        if landing.status_code == 200:
+            slug = landing.json()["slug"]
+            public_page = client.get(f"/validate/{slug}")
+            check(
+                "public validation page",
+                public_page.status_code == 200
+                and len(public_page.json().get("survey_options", [])) == 3,
+            )
+            submitted = client.post(
+                f"/validate/{slug}/responses",
+                json={"name": "Smoke Test", "interest": "maybe", "comment": "API check"},
+            )
+            check(
+                "validation response",
+                submitted.status_code == 200 and submitted.json().get("ok"),
+            )
+
         # Profile update
         updated = client.put(
             "/auth/me",

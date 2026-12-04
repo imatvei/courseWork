@@ -710,9 +710,48 @@ Ensure valid JSON syntax. No markdown formatting."""
         """Fix the most common model mistakes: trailing commas."""
         return re.sub(r",\s*([}\]])", r"\1", text)
 
+    def _close_truncated_json(self, text: str) -> str:
+        """Best-effort repair for JSON cut off by the token limit."""
+        stack: List[str] = []
+        in_string = False
+        escaped = False
+
+        for char in text:
+            if in_string:
+                if escaped:
+                    escaped = False
+                elif char == "\\":
+                    escaped = True
+                elif char == '"':
+                    in_string = False
+                continue
+
+            if char == '"':
+                in_string = True
+            elif char in "{[":
+                stack.append(char)
+            elif char in "}]":
+                if stack:
+                    stack.pop()
+
+        repaired = text
+        if in_string:
+            if repaired.endswith("\\"):
+                repaired = repaired[:-1]
+            repaired += '"'
+        for opener in reversed(stack):
+            repaired += "}" if opener == "{" else "]"
+
+        return re.sub(r",\s*([}\]])", r"\1", repaired)
+
     def _try_parse_json(self, text: str) -> Optional[Any]:
-        """Parse JSON, tolerating trailing commas and Python-style literals."""
-        for candidate in (text, self._repair_json_text(text)):
+        """Parse JSON, tolerating trailing commas and truncated output."""
+        candidates = (
+            text,
+            self._repair_json_text(text),
+            self._close_truncated_json(text),
+        )
+        for candidate in candidates:
             try:
                 return json.loads(candidate, strict=False)
             except json.JSONDecodeError:
@@ -859,6 +898,486 @@ Ensure valid JSON syntax. No markdown formatting."""
         }]
     
     
+    # ==================== AI Board Review & Validation ====================
+
+    async def _cloudru_chat(
+        self,
+        messages: List[Dict[str, str]],
+        *,
+        model: Optional[str] = None,
+        max_tokens: Optional[int] = None,
+        temperature: Optional[float] = None,
+    ) -> Dict[str, Any]:
+        """Call the cloud.ru OpenAI-compatible chat completions endpoint."""
+        if not settings.CLOUDRU_API_KEY:
+            raise ValueError(
+                "cloud.ru is not configured. Set CLOUDRU_API_KEY in .env"
+            )
+
+        model = model or settings.CLOUDRU_MODEL
+        headers = {
+            "Authorization": f"Bearer {settings.CLOUDRU_API_KEY}",
+            "Content-Type": "application/json",
+            "Accept": "application/json",
+        }
+        body: Dict[str, Any] = {
+            "model": model,
+            "messages": messages,
+            "temperature": (
+                settings.CLOUDRU_TEMPERATURE
+                if temperature is None
+                else temperature
+            ),
+            "max_tokens": max_tokens or settings.CLOUDRU_MAX_TOKENS,
+            "top_p": 0.95,
+        }
+        if settings.CLOUDRU_PROVIDER_SORT:
+            body["provider"] = {"sort": settings.CLOUDRU_PROVIDER_SORT}
+
+        url = f"{settings.CLOUDRU_BASE_URL.rstrip('/')}/chat/completions"
+        async with httpx.AsyncClient(
+            verify=settings.CLOUDRU_VERIFY_SSL,
+            trust_env=settings.CLOUDRU_TRUST_ENV,
+            timeout=settings.CLOUDRU_TIMEOUT,
+        ) as client:
+            response = await client.post(url, headers=headers, json=body)
+            response.raise_for_status()
+            payload = response.json()
+
+        content = payload["choices"][0]["message"]["content"]
+        usage = payload.get("usage", {}) or {}
+        prompt_tokens = int(usage.get("prompt_tokens", 0) or 0)
+        completion_tokens = int(usage.get("completion_tokens", 0) or 0)
+        return {
+            "content": content,
+            "model": payload.get("model") or model,
+            "prompt_tokens": prompt_tokens,
+            "completion_tokens": completion_tokens,
+            "total_tokens": int(
+                usage.get("total_tokens", prompt_tokens + completion_tokens) or 0
+            ),
+        }
+
+    def _build_board_system_prompt(self) -> str:
+        """System prompt for the multi-persona AI board review."""
+        return """You are the AI board of directors of an innovation platform.
+Your job is to stress-test an idea before the team invests time and money.
+Be critical but constructive. Respond in Russian.
+
+Return ONLY valid JSON with this exact structure:
+{
+  "verdict": "go|pivot|stop",
+  "score": 0,
+  "summary": "2-3 sentences with the board's overall conclusion",
+  "personas": [
+    {
+      "role": "Клиент",
+      "emoji": "🙋",
+      "assessment": "Would I use or buy this? Why?",
+      "concerns": ["concern 1", "concern 2"],
+      "question": "One sharp question to the author"
+    },
+    {
+      "role": "Инвестор",
+      "emoji": "💰",
+      "assessment": "Where is the money, market and return?",
+      "concerns": ["concern 1", "concern 2"],
+      "question": "One sharp question to the author"
+    },
+    {
+      "role": "Технический директор",
+      "emoji": "🛠",
+      "assessment": "Is it technically feasible and what is hardest?",
+      "concerns": ["concern 1", "concern 2"],
+      "question": "One sharp question to the author"
+    }
+  ],
+  "kill_criteria": ["condition that should stop the project", "..."],
+  "next_step": "One concrete action for the next 7 days",
+  "roadmap": [
+    {"period": "30 дней", "focus": "...", "actions": ["...", "..."]},
+    {"period": "60 дней", "focus": "...", "actions": ["...", "..."]},
+    {"period": "90 дней", "focus": "...", "actions": ["...", "..."]}
+  ]
+}
+
+Rules:
+- Evaluate exactly the idea in the user message. Do not substitute a different product.
+- Be concise: summary max 2 sentences, each assessment max 2 sentences,
+  concerns max 2 per persona, question max 1 sentence, actions max 3 short items.
+- score is an integer from 0 to 100.
+- verdict must be exactly one of: go, pivot, stop.
+- kill_criteria must contain 2-4 measurable conditions.
+- Do not invent statistics or facts that are not in the idea.
+- Use double quotes, no trailing commas, no markdown fences.
+- Do not add text outside the JSON."""
+
+    def _build_board_user_prompt(self, idea: Dict[str, Any]) -> str:
+        tags = ", ".join(idea.get("tags") or []) or "—"
+        return f"""Review this idea as the AI board of directors.
+
+Title: {idea.get('title', '')}
+Description: {idea.get('description', '')}
+Category: {idea.get('category', '')}
+Tags: {tags}
+Status: {idea.get('status', '')}
+Author: {idea.get('author_name', '')}
+
+Evaluate demand, economics and feasibility for exactly this idea. Be specific,
+not generic. Return only the JSON object described in the system prompt."""
+
+    def _mock_board_review(self, idea: Dict[str, Any]) -> Dict[str, Any]:
+        """Deterministic board review used when cloud.ru is unavailable."""
+        title = (idea.get("title") or "эта идея").strip()
+        description = (idea.get("description") or "").strip()
+        short = description[:180] + ("…" if len(description) > 180 else "")
+        return {
+            "_fallback": True,
+            "verdict": "pivot",
+            "score": 64,
+            "summary": (
+                f"«{title}» решает понятную проблему, но перед запуском нужно "
+                "сузить первый сегмент и доказать готовность пользователей "
+                "платить или регулярно пользоваться решением."
+            ),
+            "personas": [
+                {
+                    "role": "Клиент",
+                    "emoji": "🙋",
+                    "assessment": (
+                        "Проблема выглядит знакомой, но ценность нужно "
+                        "проверить на реальных пользователях."
+                    ),
+                    "concerns": [
+                        "Нет доказательств спроса",
+                        "Слишком широкий целевой сегмент",
+                    ],
+                    "question": "Какую одну боль вы решаете лучше всех?",
+                },
+                {
+                    "role": "Инвестор",
+                    "emoji": "💰",
+                    "assessment": (
+                        "Модель монетизации пока неочевидна, а затраты на "
+                        "привлечение пользователей могут съесть маржу."
+                    ),
+                    "concerns": [
+                        "Не показана экономика проекта",
+                        "Нет оценки рынка и конкурентов",
+                    ],
+                    "question": "За что пользователь заплатит в первый месяц?",
+                },
+                {
+                    "role": "Технический директор",
+                    "emoji": "🛠",
+                    "assessment": (
+                        "MVP реализуем, но часть функций лучше отложить до "
+                        "подтверждения спроса."
+                    ),
+                    "concerns": [
+                        "Слишком большой объём MVP",
+                        "Нужны данные и интеграции",
+                    ],
+                    "question": "Какая минимальная функция докажет ценность?",
+                },
+            ],
+            "kill_criteria": [
+                "Меньше 10% опрошенных пользователей видят проблему актуальной",
+                "Стоимость привлечения одного пользователя выше его годовой выручки",
+                "MVP не удаётся собрать за 6 недель силами команды",
+            ],
+            "next_step": (
+                "Провести 10 интервью с целевыми пользователями и зафиксировать "
+                "3 повторяющихся сценария использования."
+            ),
+            "roadmap": [
+                {
+                    "period": "30 дней",
+                    "focus": "Проверка спроса",
+                    "actions": [
+                        "10 интервью с пользователями",
+                        "Лендинг для сбора заявок",
+                        "Анализ конкурентов",
+                    ],
+                },
+                {
+                    "period": "60 дней",
+                    "focus": "MVP",
+                    "actions": [
+                        "Собрать минимальную версию",
+                        "Запустить пилот на 20 пользователях",
+                        "Замерить удержание",
+                    ],
+                },
+                {
+                    "period": "90 дней",
+                    "focus": "Решение о масштабировании",
+                    "actions": [
+                        "Свести метрики",
+                        "Пересчитать экономику",
+                        "Запустить или остановить проект",
+                    ],
+                },
+            ],
+            "provider": "mock",
+            "model": "mock",
+            "tokens_used": 0,
+        }
+
+    def _parse_board_review(
+        self, content: str, idea: Dict[str, Any]
+    ) -> Dict[str, Any]:
+        """Parse and normalize the board review JSON."""
+        text = self._clean_response_text(content)
+        data = None
+        for candidate in (text, self._extract_json_block(text)):
+            if not candidate:
+                continue
+            parsed = self._try_parse_json(candidate)
+            if isinstance(parsed, dict):
+                data = parsed
+                break
+
+        if not isinstance(data, dict):
+            logger.warning("Failed to parse board review, using mock review")
+            return self._mock_board_review(idea)
+
+        verdict = str(data.get("verdict", "pivot")).strip().lower()
+        if verdict not in ("go", "pivot", "stop"):
+            verdict = "pivot"
+
+        try:
+            score = int(float(data.get("score", 60)))
+        except (TypeError, ValueError):
+            score = 60
+        score = max(0, min(100, score))
+
+        personas = []
+        for persona in data.get("personas") or []:
+            if not isinstance(persona, dict):
+                continue
+            concerns = [
+                str(item)
+                for item in (persona.get("concerns") or [])
+                if str(item).strip()
+            ][:5]
+            personas.append(
+                {
+                    "role": str(persona.get("role", "Эксперт")),
+                    "emoji": str(persona.get("emoji", "💬")),
+                    "assessment": str(persona.get("assessment", "")),
+                    "concerns": concerns,
+                    "question": str(persona.get("question", "")),
+                }
+            )
+
+        if not personas:
+            return self._mock_board_review(idea)
+
+        kill_criteria = [
+            str(item)
+            for item in (data.get("kill_criteria") or [])
+            if str(item).strip()
+        ][:5]
+        roadmap = []
+        for step in data.get("roadmap") or []:
+            if not isinstance(step, dict):
+                continue
+            roadmap.append(
+                {
+                    "period": str(step.get("period", "")),
+                    "focus": str(step.get("focus", "")),
+                    "actions": [
+                        str(action)
+                        for action in (step.get("actions") or [])
+                        if str(action).strip()
+                    ][:5],
+                }
+            )
+
+        return {
+            "verdict": verdict,
+            "score": score,
+            "summary": str(data.get("summary", "")),
+            "personas": personas,
+            "kill_criteria": kill_criteria,
+            "next_step": str(data.get("next_step", "")),
+            "roadmap": roadmap,
+        }
+
+    @retry(
+        stop=stop_after_attempt(2),
+        wait=wait_exponential(multiplier=1, min=3, max=20),
+    )
+    async def review_idea_cloudru(
+        self, idea: Dict[str, Any], model: Optional[str] = None
+    ) -> Dict[str, Any]:
+        """Run a multi-persona board review through cloud.ru."""
+        result = await self._cloudru_chat(
+            [
+                {"role": "system", "content": self._build_board_system_prompt()},
+                {"role": "user", "content": self._build_board_user_prompt(idea)},
+            ],
+            model=model,
+            max_tokens=3200,
+            temperature=0.4,
+        )
+        review = self._parse_board_review(result["content"], idea)
+        fallback = review.pop("_fallback", False)
+        review.update(
+            {
+                "provider": "mock" if fallback else "cloudru",
+                "model": "mock" if fallback else result["model"],
+                "tokens_used": result["total_tokens"],
+            }
+        )
+        return review
+
+    def _build_landing_system_prompt(self) -> str:
+        """System prompt for a validation landing page."""
+        return """You are a conversion copywriter and product marketer.
+Create a concise validation landing page for an idea. Respond in Russian.
+
+Return ONLY valid JSON with this exact structure:
+{
+  "headline": "strong benefit-driven headline",
+  "subheadline": "one sentence that explains the offer",
+  "description": "2-4 sentences about the problem and solution",
+  "benefits": ["benefit 1", "benefit 2", "benefit 3"],
+  "cta_label": "short call to action",
+  "survey_question": "one question that measures interest",
+  "survey_options": ["positive option", "neutral option", "negative option"]
+}
+
+Rules:
+- survey_options must contain exactly 3 options: positive, neutral, negative.
+- Use double quotes, no trailing commas, no markdown fences.
+- Do not invent fake statistics or certifications.
+- Do not add text outside the JSON."""
+
+    def _build_landing_user_prompt(self, idea: Dict[str, Any]) -> str:
+        tags = ", ".join(idea.get("tags") or []) or "—"
+        return f"""Create a validation landing page for this idea.
+
+Title: {idea.get('title', '')}
+Description: {idea.get('description', '')}
+Category: {idea.get('category', '')}
+Tags: {tags}
+
+The page should help the team test demand: explain the value, list concrete
+benefits and ask one clear interest question. Return only the JSON object."""
+
+    def _mock_landing(self, idea: Dict[str, Any]) -> Dict[str, Any]:
+        """Deterministic landing content used when cloud.ru is unavailable."""
+        title = (idea.get("title") or "Новая идея").strip()
+        description = (idea.get("description") or "").strip()
+        return {
+            "_fallback": True,
+            "headline": title,
+            "subheadline": (
+                "Помогите нам понять, нужен ли этот продукт — это займёт 30 секунд."
+            ),
+            "description": description
+            or (
+                "Мы проверяем спрос на новое решение и хотим услышать мнение "
+                "потенциальных пользователей."
+            ),
+            "benefits": [
+                "Решает конкретную повседневную проблему",
+                "Экономит время и снижает ручную работу",
+                "Запускается постепенно, без лишних затрат",
+            ],
+            "cta_label": "Оставить заявку",
+            "survey_question": "Насколько вам интересна эта идея?",
+            "survey_options": [
+                "Да, я бы попробовал",
+                "Возможно, нужно больше деталей",
+                "Нет, мне это не актуально",
+            ],
+            "provider": "mock",
+            "model": "mock",
+            "tokens_used": 0,
+        }
+
+    def _parse_landing(
+        self, content: str, idea: Dict[str, Any]
+    ) -> Dict[str, Any]:
+        """Parse and normalize landing page JSON."""
+        text = self._clean_response_text(content)
+        data = None
+        for candidate in (text, self._extract_json_block(text)):
+            if not candidate:
+                continue
+            parsed = self._try_parse_json(candidate)
+            if isinstance(parsed, dict):
+                data = parsed
+                break
+
+        if not isinstance(data, dict):
+            logger.warning("Failed to parse landing page, using mock content")
+            return self._mock_landing(idea)
+
+        benefits = [
+            str(item)
+            for item in (data.get("benefits") or [])
+            if str(item).strip()
+        ][:5]
+        options = [
+            str(item)
+            for item in (data.get("survey_options") or [])
+            if str(item).strip()
+        ][:3]
+
+        return {
+            "headline": str(data.get("headline") or idea.get("title") or "Проверьте идею"),
+            "subheadline": str(data.get("subheadline") or ""),
+            "description": str(
+                data.get("description") or idea.get("description") or ""
+            ),
+            "benefits": benefits or self._mock_landing(idea)["benefits"],
+            "cta_label": str(data.get("cta_label") or "Оставить заявку"),
+            "survey_question": str(
+                data.get("survey_question")
+                or "Насколько вам интересна эта идея?"
+            ),
+            "survey_options": options
+            or self._mock_landing(idea)["survey_options"],
+        }
+
+    @retry(
+        stop=stop_after_attempt(2),
+        wait=wait_exponential(multiplier=1, min=3, max=20),
+    )
+    async def generate_validation_landing_cloudru(
+        self, idea: Dict[str, Any], model: Optional[str] = None
+    ) -> Dict[str, Any]:
+        """Generate validation landing content through cloud.ru."""
+        result = await self._cloudru_chat(
+            [
+                {
+                    "role": "system",
+                    "content": self._build_landing_system_prompt(),
+                },
+                {
+                    "role": "user",
+                    "content": self._build_landing_user_prompt(idea),
+                },
+            ],
+            model=model,
+            max_tokens=1600,
+            temperature=0.6,
+        )
+        landing = self._parse_landing(result["content"], idea)
+        fallback = landing.pop("_fallback", False)
+        landing.update(
+            {
+                "provider": "mock" if fallback else "cloudru",
+                "model": "mock" if fallback else result["model"],
+                "tokens_used": result["total_tokens"],
+            }
+        )
+        return landing
+
     def get_token_stats(self) -> Dict[str, Any]:
         """Get token usage statistics."""
         return self.token_tracker.get_stats()
@@ -953,3 +1472,59 @@ async def generate_ideas(
             f"Unsupported provider: {provider}. "
             "Use: cloudru, gigachat, openai, anthropic, cohere or mock"
         )
+
+
+async def review_idea(
+    idea: Dict[str, Any],
+    provider: Optional[str] = None,
+    model: Optional[str] = None,
+) -> Dict[str, Any]:
+    """Run an AI board review, falling back to the deterministic mock."""
+    provider = (provider or settings.AI_PROVIDER or "cloudru").lower()
+
+    if provider == "cloudru":
+        if not settings.CLOUDRU_API_KEY:
+            logger.warning(
+                "cloud.ru API key is not set - using mock board review"
+            )
+            return llm_service._mock_board_review(idea)
+        try:
+            return await llm_service.review_idea_cloudru(idea, model)
+        except Exception as e:
+            if not settings.AI_FALLBACK_TO_MOCK:
+                raise
+            logger.warning(
+                f"cloud.ru board review failed ({e}) - using mock review"
+            )
+            return llm_service._mock_board_review(idea)
+
+    return llm_service._mock_board_review(idea)
+
+
+async def generate_validation_landing(
+    idea: Dict[str, Any],
+    provider: Optional[str] = None,
+    model: Optional[str] = None,
+) -> Dict[str, Any]:
+    """Generate validation landing content, falling back to mock."""
+    provider = (provider or settings.AI_PROVIDER or "cloudru").lower()
+
+    if provider == "cloudru":
+        if not settings.CLOUDRU_API_KEY:
+            logger.warning(
+                "cloud.ru API key is not set - using mock landing content"
+            )
+            return llm_service._mock_landing(idea)
+        try:
+            return await llm_service.generate_validation_landing_cloudru(
+                idea, model
+            )
+        except Exception as e:
+            if not settings.AI_FALLBACK_TO_MOCK:
+                raise
+            logger.warning(
+                f"cloud.ru landing generation failed ({e}) - using mock content"
+            )
+            return llm_service._mock_landing(idea)
+
+    return llm_service._mock_landing(idea)

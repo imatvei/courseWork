@@ -19,6 +19,7 @@ import AIGenerationPage from './pages/AIGenerationPage'
 import ProfilePage from './pages/ProfilePage'
 import SettingsPage from './pages/SettingsPage'
 import AdminPage from './pages/AdminPage'
+import ValidationLandingPage from './pages/ValidationLandingPage'
 import NotFoundPage from './pages/NotFoundPage'
 
 function RootRedirect() {
@@ -40,6 +41,7 @@ export default function App() {
         {/* Публичные маршруты */}
         <Route path="/login" element={<LoginPage />} />
         <Route path="/register" element={<RegisterPage />} />
+        <Route path="/validate/:slug" element={<ValidationLandingPage />} />
         <Route path="/" element={<RootRedirect />} />
 
         {/* Защищённые маршруты */}

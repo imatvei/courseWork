@@ -8,10 +8,16 @@ const API_BASE_URL =
     ? `${import.meta.env.VITE_API_URL.replace(/\/$/, '')}/api`
     : 'http://localhost:8000/api')
 
+// AI requests can take longer than the default timeout while the model
+// generates a long JSON document (board review, landing copy).
+const AI_REQUEST_TIMEOUT = 120000
+
 // AI API (Sber GigaChat)
 export const aiAPI = {
   generate: async (payload) => {
-    const response = await api.post('/ai/generate', payload)
+    const response = await api.post('/ai/generate', payload, {
+      timeout: AI_REQUEST_TIMEOUT,
+    })
     return response.data
   },
   getProviders: async () => {
@@ -20,6 +26,30 @@ export const aiAPI = {
   },
   getStats: async () => {
     const response = await api.get('/ai/stats')
+    return response.data
+  },
+  reviewIdea: async (ideaId) => {
+    const response = await api.post(`/ai/ideas/${ideaId}/review`, null, {
+      timeout: AI_REQUEST_TIMEOUT,
+    })
+    return response.data
+  },
+  getReview: async (ideaId) => {
+    const response = await api.get(`/ai/ideas/${ideaId}/review`)
+    return response.data
+  },
+  createLanding: async (ideaId, payload = {}) => {
+    const response = await api.post(`/ai/ideas/${ideaId}/landing`, payload, {
+      timeout: AI_REQUEST_TIMEOUT,
+    })
+    return response.data
+  },
+  getLanding: async (ideaId) => {
+    const response = await api.get(`/ai/ideas/${ideaId}/landing`)
+    return response.data
+  },
+  getLandingStats: async (ideaId) => {
+    const response = await api.get(`/ai/ideas/${ideaId}/landing/stats`)
     return response.data
   },
 }
@@ -1608,6 +1638,21 @@ export const integrationsAPI = {
 // ===========================
 
 export default api
+
+// ===========================
+// PUBLIC VALIDATION API
+// ===========================
+
+export const validationAPI = {
+  getPage: async (slug) => {
+    const response = await api.get(`/validate/${slug}`)
+    return response.data
+  },
+  submitResponse: async (slug, payload) => {
+    const response = await api.post(`/validate/${slug}/responses`, payload)
+    return response.data
+  },
+}
 
 // ===========================
 // UTILITY FUNCTIONS
