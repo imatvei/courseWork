@@ -1,12 +1,23 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { ArrowLeftIcon, UserGroupIcon } from '@heroicons/react/24/outline'
+import {
+  ArrowLeftIcon,
+  EnvelopeIcon,
+  LockClosedIcon,
+  UserGroupIcon,
+  UserPlusIcon,
+} from '@heroicons/react/24/outline'
 import { teamsAPI } from '../services/api'
 import { useAuth } from '../contexts/AuthContext'
 import { useNotification } from '../contexts/NotificationContext'
 import LoadingSpinner from '../components/LoadingSpinner'
 
 const ROLE_LABELS = { owner: 'Владелец', admin: 'Администратор', member: 'Участник' }
+const ROLE_STYLES = {
+  owner: 'badge bg-amber-50 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300',
+  admin: 'badge badge-brand',
+  member: 'badge badge-neutral',
+}
 
 export default function TeamDetailPage() {
   const { id } = useParams()
@@ -73,90 +84,160 @@ export default function TeamDetailPage() {
 
   if (accessDenied) {
     return (
-      <div className="rounded-2xl border border-amber-200 bg-amber-50 p-8 text-center dark:border-amber-800 dark:bg-amber-900/20">
-        <UserGroupIcon className="mx-auto mb-3 h-10 w-10 text-amber-500" />
-        <h1 className="mb-2 text-xl font-bold text-gray-900 dark:text-white">Команда #{id}</h1>
-        <p className="mb-4 text-sm text-amber-800 dark:text-amber-200">
-          Вы не являетесь участником этой команды. Вступите, чтобы увидеть детали.
-        </p>
-        <button type="button" onClick={handleJoin} className="rounded-lg bg-indigo-600 px-5 py-2 text-sm font-medium text-white hover:bg-indigo-700">
-          Вступить в команду
-        </button>
-        <div className="mt-4">
-          <Link to="/teams" className="text-sm text-indigo-600 hover:underline dark:text-indigo-400">← К списку команд</Link>
+      <div className="mx-auto max-w-lg">
+        <div className="card card-pad text-center">
+          <span className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-amber-50 text-amber-500 dark:bg-amber-500/10 dark:text-amber-300">
+            <LockClosedIcon className="h-7 w-7" />
+          </span>
+          <h1 className="font-display text-xl font-bold text-slate-900 dark:text-white">Команда #{id}</h1>
+          <p className="mt-2 text-sm leading-relaxed text-slate-500 dark:text-slate-400">
+            Вы не являетесь участником этой команды. Вступите, чтобы увидеть участников и детали.
+          </p>
+          <div className="mt-5 flex flex-wrap justify-center gap-2">
+            <button type="button" onClick={handleJoin} className="btn btn-primary">
+              <UserPlusIcon className="h-4 w-4" /> Вступить в команду
+            </button>
+            <Link to="/teams" className="btn btn-secondary">К списку команд</Link>
+          </div>
         </div>
       </div>
     )
   }
 
-  if (!team) return <p className="text-gray-500 dark:text-gray-400">Команда не найдена.</p>
+  if (!team) return <p className="text-slate-500 dark:text-slate-400">Команда не найдена.</p>
 
   const myMembership = members.find((m) => m.user_id === user?.id)
   const canManage = myMembership && ['owner', 'admin'].includes(myMembership.role)
 
   return (
-    <div className="space-y-6">
-      <Link to="/teams" className="inline-flex items-center gap-1 text-sm text-gray-500 hover:text-indigo-600 dark:text-gray-400">
+    <div className="space-y-5">
+      <Link
+        to="/teams"
+        className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-500 transition hover:text-brand-600 dark:text-slate-400 dark:hover:text-brand-300"
+      >
         <ArrowLeftIcon className="h-4 w-4" /> Назад к командам
       </Link>
 
-      <div className="rounded-2xl border border-gray-200 bg-white p-6 dark:border-gray-800 dark:bg-gray-900">
-        <div className="flex items-start gap-4">
-          <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-indigo-100 text-indigo-600 dark:bg-indigo-900/50 dark:text-indigo-300">
-            <UserGroupIcon className="h-7 w-7" />
-          </div>
-          <div>
-            <h1 className="text-2xl font-bold text-gray-900 dark:text-white">{team.name}</h1>
-            <p className="mt-1 text-sm text-gray-600 dark:text-gray-400">{team.description || 'Без описания'}</p>
-            <p className="mt-2 text-xs text-gray-400">
-              {team.is_public ? 'Публичная команда' : 'Закрытая команда'} · {team.member_count ?? members.length} участников
-            </p>
-          </div>
-        </div>
-      </div>
-
-      <section className="rounded-2xl border border-gray-200 bg-white p-6 dark:border-gray-800 dark:bg-gray-900">
-        <h2 className="mb-4 font-semibold text-gray-900 dark:text-white">Участники</h2>
-        {members.length === 0 ? (
-          <p className="text-sm text-gray-500 dark:text-gray-400">Нет данных об участниках.</p>
-        ) : (
-          <ul className="divide-y divide-gray-100 dark:divide-gray-800">
-            {members.map((member) => (
-              <li key={member.id} className="flex items-center justify-between py-3">
-                <div className="flex items-center gap-3">
-                  <div className="flex h-9 w-9 items-center justify-center rounded-full bg-indigo-100 text-sm font-semibold text-indigo-700 dark:bg-indigo-900 dark:text-indigo-200">
-                    {(member.user?.name || '?').slice(0, 1).toUpperCase()}
-                  </div>
-                  <div>
-                    <p className="text-sm font-medium text-gray-900 dark:text-white">
-                      {member.user?.name || `Пользователь #${member.user_id}`}
-                    </p>
-                    <p className="text-xs text-gray-500 dark:text-gray-400">{member.user?.role || ''}</p>
-                  </div>
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
+        <div className="space-y-6">
+          <section className="card card-pad">
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
+              <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-brand-500 to-violet-600 font-display text-2xl font-extrabold text-white shadow-glow">
+                {(team.name || '?').slice(0, 1).toUpperCase()}
+              </span>
+              <div className="min-w-0 flex-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h1 className="font-display text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white">
+                    {team.name}
+                  </h1>
+                  {team.is_public ? (
+                    <span className="badge badge-success">Публичная</span>
+                  ) : (
+                    <span className="badge badge-neutral"><LockClosedIcon className="h-3 w-3" /> Закрытая</span>
+                  )}
                 </div>
-                <span className="rounded-full bg-gray-100 px-2.5 py-0.5 text-xs text-gray-600 dark:bg-gray-800 dark:text-gray-300">
-                  {ROLE_LABELS[member.role] || member.role}
-                </span>
-              </li>
-            ))}
-          </ul>
-        )}
+                <p className="mt-1.5 text-sm leading-relaxed text-slate-600 dark:text-slate-400">
+                  {team.description || 'Без описания'}
+                </p>
+                <p className="mt-2 inline-flex items-center gap-1.5 text-xs text-slate-400">
+                  <UserGroupIcon className="h-4 w-4" /> {team.member_count ?? members.length} участников
+                </p>
+              </div>
+            </div>
+          </section>
 
-        {canManage && (
-          <form onSubmit={handleAddMember} className="mt-4 flex gap-2 border-t border-gray-100 pt-4 dark:border-gray-800">
-            <input
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              className="flex-1 rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm dark:border-gray-600 dark:bg-gray-900 dark:text-white"
-              placeholder="email участника"
-            />
-            <button type="submit" disabled={adding} className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-60">
-              {adding ? '...' : 'Добавить'}
-            </button>
-          </form>
-        )}
-      </section>
+          <section className="card card-pad">
+            <div className="mb-4 flex items-center justify-between">
+              <h2 className="section-title">Участники</h2>
+              <span className="badge badge-neutral">{members.length}</span>
+            </div>
+            {members.length === 0 ? (
+              <div className="rounded-2xl border border-dashed border-slate-200 px-5 py-8 text-center dark:border-white/10">
+                <p className="text-sm text-slate-500 dark:text-slate-400">Нет данных об участниках.</p>
+              </div>
+            ) : (
+              <ul className="divide-y divide-slate-100 dark:divide-white/[0.06]">
+                {members.map((member) => {
+                  const name = member.user?.name || `Пользователь #${member.user_id}`
+                  return (
+                    <li key={member.id} className="flex items-center justify-between gap-3 py-3">
+                      <div className="flex min-w-0 items-center gap-3">
+                        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-slate-100 text-sm font-bold text-slate-600 dark:bg-white/[0.08] dark:text-slate-300">
+                          {name.slice(0, 1).toUpperCase()}
+                        </span>
+                        <div className="min-w-0">
+                          <p className="truncate text-sm font-semibold text-slate-900 dark:text-white">{name}</p>
+                          <p className="truncate text-xs text-slate-500 dark:text-slate-400">
+                            {member.user?.email || (member.user_id === user?.id ? 'Вы' : '')}
+                          </p>
+                        </div>
+                      </div>
+                      <span className={ROLE_STYLES[member.role] || 'badge badge-neutral'}>
+                        {ROLE_LABELS[member.role] || member.role}
+                      </span>
+                    </li>
+                  )
+                })}
+              </ul>
+            )}
+
+            {canManage && (
+              <form onSubmit={handleAddMember} className="mt-4 flex flex-col gap-2 border-t border-slate-100 pt-4 sm:flex-row dark:border-white/[0.06]">
+                <div className="relative flex-1">
+                  <EnvelopeIcon className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                  <input
+                    type="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    className="input pl-10"
+                    placeholder="email участника"
+                    aria-label="Email нового участника"
+                  />
+                </div>
+                <button type="submit" disabled={adding} className="btn btn-primary shrink-0">
+                  <UserPlusIcon className="h-4 w-4" /> {adding ? 'Добавление...' : 'Добавить'}
+                </button>
+              </form>
+            )}
+          </section>
+        </div>
+
+        <aside className="space-y-4 lg:sticky lg:top-24 lg:self-start">
+          <div className="card card-pad">
+            <p className="eyebrow mb-3">О команде</p>
+            <dl className="space-y-3 text-sm">
+              <div className="flex items-center justify-between gap-2">
+                <dt className="text-slate-500 dark:text-slate-400">Тип</dt>
+                <dd className="font-medium text-slate-900 dark:text-white">{team.is_public ? 'Публичная' : 'Закрытая'}</dd>
+              </div>
+              <div className="flex items-center justify-between gap-2">
+                <dt className="text-slate-500 dark:text-slate-400">Участников</dt>
+                <dd className="font-medium text-slate-900 dark:text-white">{team.member_count ?? members.length}</dd>
+              </div>
+              <div className="flex items-center justify-between gap-2">
+                <dt className="text-slate-500 dark:text-slate-400">Ваша роль</dt>
+                <dd className="font-medium text-slate-900 dark:text-white">
+                  {myMembership ? ROLE_LABELS[myMembership.role] : 'Не участник'}
+                </dd>
+              </div>
+            </dl>
+            {!myMembership && team.is_public && (
+              <button type="button" onClick={handleJoin} className="btn btn-primary mt-4 w-full">
+                <UserPlusIcon className="h-4 w-4" /> Вступить в команду
+              </button>
+            )}
+          </div>
+
+          <div className="card-muted p-5">
+            <p className="text-sm font-semibold text-slate-900 dark:text-white">Совместная работа</p>
+            <p className="mt-1 text-xs leading-relaxed text-slate-500 dark:text-slate-400">
+              Участники команды могут предлагать идеи, голосовать и превращать лучшие
+              концепции в проекты.
+            </p>
+            <Link to="/ideas" className="btn btn-outline btn-sm mt-3 w-full">Перейти к идеям</Link>
+          </div>
+        </aside>
+      </div>
     </div>
   )
 }

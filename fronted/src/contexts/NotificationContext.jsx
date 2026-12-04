@@ -1,12 +1,35 @@
 import { createContext, useCallback, useContext, useMemo, useRef, useState } from 'react'
+import {
+  CheckCircleIcon,
+  ExclamationTriangleIcon,
+  InformationCircleIcon,
+  XCircleIcon,
+  XMarkIcon,
+} from '@heroicons/react/24/outline'
 
 const NotificationContext = createContext(null)
 
 const STYLES = {
-  success: 'bg-emerald-50 border-emerald-200 text-emerald-800 dark:bg-emerald-900/40 dark:border-emerald-700 dark:text-emerald-100',
-  error: 'bg-red-50 border-red-200 text-red-800 dark:bg-red-900/40 dark:border-red-700 dark:text-red-100',
-  warning: 'bg-amber-50 border-amber-200 text-amber-800 dark:bg-amber-900/40 dark:border-amber-700 dark:text-amber-100',
-  info: 'bg-blue-50 border-blue-200 text-blue-800 dark:bg-blue-900/40 dark:border-blue-700 dark:text-blue-100',
+  success: {
+    icon: CheckCircleIcon,
+    iconClass: 'text-emerald-500',
+    barClass: 'bg-emerald-500',
+  },
+  error: {
+    icon: XCircleIcon,
+    iconClass: 'text-red-500',
+    barClass: 'bg-red-500',
+  },
+  warning: {
+    icon: ExclamationTriangleIcon,
+    iconClass: 'text-amber-500',
+    barClass: 'bg-amber-500',
+  },
+  info: {
+    icon: InformationCircleIcon,
+    iconClass: 'text-sky-500',
+    barClass: 'bg-sky-500',
+  },
 }
 
 export function NotificationProvider({ children }) {
@@ -45,24 +68,31 @@ export function NotificationProvider({ children }) {
   return (
     <NotificationContext.Provider value={value}>
       {children}
-      <div className="fixed top-4 right-4 z-[100] flex w-80 flex-col gap-2">
-        {notifications.map((n) => (
-          <div
-            key={n.id}
-            role="alert"
-            className={`flex items-start justify-between gap-3 rounded-xl border px-4 py-3 text-sm shadow-lg ${STYLES[n.type] || STYLES.info}`}
-          >
-            <span className="flex-1">{n.message}</span>
-            <button
-              type="button"
-              onClick={() => dismiss(n.id)}
-              className="text-lg leading-none opacity-60 hover:opacity-100"
-              aria-label="Закрыть уведомление"
+      <div className="pointer-events-none fixed inset-x-4 top-4 z-[100] flex flex-col items-center gap-2 sm:left-auto sm:right-4 sm:items-end">
+        {notifications.map((n) => {
+          const style = STYLES[n.type] || STYLES.info
+          const Icon = style.icon
+          return (
+            <div
+              key={n.id}
+              role="alert"
+              className="pointer-events-auto flex w-full gap-3 overflow-hidden rounded-2xl border border-slate-200 bg-white p-3.5 pr-3 shadow-card animate-fade-up sm:w-80 dark:border-white/10 dark:bg-[#0d1424]"
             >
-              ×
-            </button>
-          </div>
-        ))}
+              <span className={`mt-0.5 shrink-0 ${style.iconClass}`}>
+                <Icon className="h-5 w-5" />
+              </span>
+              <span className="flex-1 text-sm leading-relaxed text-slate-700 dark:text-slate-200">{n.message}</span>
+              <button
+                type="button"
+                onClick={() => dismiss(n.id)}
+                className="shrink-0 rounded-lg p-1 text-slate-400 transition hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-white/10 dark:hover:text-slate-200"
+                aria-label="Закрыть уведомление"
+              >
+                <XMarkIcon className="h-4 w-4" />
+              </button>
+            </div>
+          )
+        })}
       </div>
     </NotificationContext.Provider>
   )

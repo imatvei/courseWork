@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
+  ArrowRightIcon,
   CheckCircleIcon,
   ExclamationTriangleIcon,
-  LightBulbIcon,
+  ListBulletIcon,
   SparklesIcon,
 } from '@heroicons/react/24/outline'
 import { aiAPI } from '../services/api'
@@ -70,36 +71,55 @@ export default function AIGenerationPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="flex items-center gap-2 text-2xl font-bold text-gray-900 dark:text-white">
-          <SparklesIcon className="h-6 w-6 text-purple-500" /> AI-студия идей
-        </h1>
-        <p className="text-sm text-gray-500 dark:text-gray-400">
-          Генерация идей на базе Sber GigaChat. Без ключей используется офлайн-провайдер mock.
-        </p>
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <p className="eyebrow mb-1">Sber GigaChat</p>
+          <h1 className="page-title">AI-студия идей</h1>
+          <p className="page-subtitle">
+            Опишите задачу — модель предложит концепции, преимущества, риски и шаги реализации.
+          </p>
+        </div>
+        <span className="badge badge-brand w-fit">
+          <SparklesIcon className="h-3.5 w-3.5" /> mock fallback включён
+        </span>
       </div>
 
       <div className="grid gap-6 lg:grid-cols-5">
-        <form onSubmit={handleGenerate} className="space-y-4 rounded-2xl border border-gray-200 bg-white p-5 lg:col-span-2 dark:border-gray-800 dark:bg-gray-900">
+        <form onSubmit={handleGenerate} className="card card-pad h-fit space-y-5 lg:col-span-2">
+          <div className="flex items-start gap-3">
+            <span className="icon-tile bg-gradient-to-br from-brand-500 to-violet-600 text-white shadow-glow">
+              <SparklesIcon className="h-5 w-5" />
+            </span>
+            <div>
+              <h2 className="section-title">Параметры генерации</h2>
+              <p className="text-sm text-slate-500 dark:text-slate-400">Настройте запрос к AI-модулю</p>
+            </div>
+          </div>
+
           <div>
-            <label className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">Промпт</label>
+            <label className="label" htmlFor="ai-prompt">Промпт</label>
             <textarea
+              id="ai-prompt"
               rows={4}
               value={prompt}
               onChange={(e) => setPrompt(e.target.value)}
               maxLength={2000}
-              className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-indigo-500 dark:border-gray-600 dark:bg-gray-900 dark:text-white"
+              className="textarea"
               placeholder="Опишите область, для которой нужны идеи..."
             />
-            <p className="mt-1 text-xs text-gray-400">{prompt.length}/2000</p>
+            <div className="mt-1.5 flex items-center justify-between text-xs text-slate-400">
+              <span>Минимум 10 символов</span>
+              <span>{prompt.length}/2000</span>
+            </div>
           </div>
 
           <div>
-            <label className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">Провайдер</label>
+            <label className="label" htmlFor="ai-provider">Провайдер</label>
             <select
+              id="ai-provider"
               value={provider}
               onChange={(e) => setProvider(e.target.value)}
-              className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm dark:border-gray-600 dark:bg-gray-900 dark:text-white"
+              className="select"
             >
               {providerEntries.map(([name, info]) => (
                 <option key={name} value={name} disabled={name !== 'mock' && !info.configured}>
@@ -109,107 +129,167 @@ export default function AIGenerationPage() {
               ))}
             </select>
             {providers?.fallback_to_mock && provider !== 'mock' && (
-              <p className="mt-1 text-xs text-amber-600 dark:text-amber-400">
+              <p className="field-hint text-amber-600 dark:text-amber-400">
                 При ошибке провайдера автоматически используется mock.
               </p>
             )}
           </div>
 
           <div>
-            <label className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">
-              Количество идей: {numIdeas}
-            </label>
+            <div className="mb-2 flex items-center justify-between">
+              <label className="label mb-0" htmlFor="ai-count">Количество идей</label>
+              <span className="badge badge-brand">{numIdeas}</span>
+            </div>
             <input
+              id="ai-count"
               type="range"
               min={1}
               max={10}
               value={numIdeas}
               onChange={(e) => setNumIdeas(e.target.value)}
-              className="w-full accent-indigo-600"
+              className="h-2 w-full cursor-pointer appearance-none rounded-full bg-slate-200 accent-brand-600 dark:bg-white/10"
             />
+            <div className="mt-1 flex justify-between text-[11px] text-slate-400">
+              <span>1</span>
+              <span>10</span>
+            </div>
           </div>
 
-          <label className="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
-            <input type="checkbox" checked={saveToDb} onChange={(e) => setSaveToDb(e.target.checked)} />
-            Сохранить идеи как черновики
+          <label className="flex cursor-pointer items-start gap-2.5 rounded-xl border border-slate-200 bg-slate-50/60 p-3.5 text-sm dark:border-white/10 dark:bg-white/[0.03]">
+            <input
+              type="checkbox"
+              checked={saveToDb}
+              onChange={(e) => setSaveToDb(e.target.checked)}
+              className="mt-0.5 h-4 w-4 rounded border-slate-300 text-brand-600 focus:ring-brand-500"
+            />
+            <span>
+              <span className="block font-medium text-slate-800 dark:text-slate-200">Сохранить как черновики</span>
+              <span className="block text-xs text-slate-500 dark:text-slate-400">Идеи появятся в разделе «Идеи»</span>
+            </span>
           </label>
 
-          <button
-            type="submit"
-            disabled={loading}
-            className="flex w-full items-center justify-center gap-2 rounded-lg bg-gradient-to-r from-indigo-600 to-purple-600 px-4 py-2.5 font-semibold text-white hover:from-indigo-700 hover:to-purple-700 disabled:opacity-60"
-          >
-            <SparklesIcon className="h-5 w-5" />
-            {loading ? 'Генерация...' : 'Сгенерировать идеи'}
+          <button type="submit" disabled={loading} className="btn btn-primary w-full py-3">
+            {loading ? (
+              <>
+                <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" />
+                Генерация...
+              </>
+            ) : (
+              <>
+                <SparklesIcon className="h-5 w-5" /> Сгенерировать идеи
+              </>
+            )}
           </button>
         </form>
 
         <div className="lg:col-span-3">
           {loading ? (
-            <LoadingSpinner text="AI генерирует идеи..." />
+            <div className="card">
+              <LoadingSpinner text="AI генерирует идеи..." />
+            </div>
           ) : !result ? (
-            <div className="flex h-full min-h-[300px] flex-col items-center justify-center rounded-2xl border border-dashed border-gray-300 p-8 text-center dark:border-gray-700">
-              <LightBulbIcon className="mb-3 h-12 w-12 text-gray-400" />
-              <p className="text-gray-500 dark:text-gray-400">
-                Результаты генерации появятся здесь
-              </p>
+            <div className="relative flex h-full min-h-[420px] flex-col items-center justify-center overflow-hidden rounded-3xl border border-dashed border-slate-300 bg-white/60 p-8 text-center dark:border-white/10 dark:bg-white/[0.02]">
+              <div className="pointer-events-none absolute inset-0 bg-dots opacity-40 dark:opacity-10" />
+              <div className="relative flex flex-col items-center">
+                <div className="relative mb-5 flex h-20 w-20 items-center justify-center rounded-3xl bg-gradient-to-br from-brand-500 via-brand-600 to-violet-600 text-white shadow-glow">
+                  <SparklesIcon className="h-9 w-9" />
+                  <span className="absolute -right-1 -top-1 h-4 w-4 rounded-full bg-amber-300 ring-4 ring-white dark:ring-[#070b16]" />
+                </div>
+                <h3 className="font-display text-xl font-bold text-slate-900 dark:text-white">
+                  Здесь появятся ваши идеи
+                </h3>
+                <p className="mt-2 max-w-sm text-sm leading-relaxed text-slate-500 dark:text-slate-400">
+                  Заполните промпт и нажмите «Сгенерировать идеи». Модуль предложит концепции
+                  с анализом преимуществ, рисков и планом реализации.
+                </p>
+                <div className="mt-5 flex flex-wrap justify-center gap-2">
+                  {['Умный город', 'Экология', 'Образование', 'AI-сервисы'].map((hint) => (
+                    <button
+                      key={hint}
+                      type="button"
+                      onClick={() => setPrompt(`Предложи идеи в сфере «${hint.toLowerCase()}» с использованием современных технологий`)}
+                      className="badge badge-neutral transition hover:bg-brand-50 hover:text-brand-600 dark:hover:bg-brand-500/15 dark:hover:text-brand-200"
+                    >
+                      {hint}
+                    </button>
+                  ))}
+                </div>
+              </div>
             </div>
           ) : (
             <div className="space-y-4">
-              <div className="flex flex-wrap items-center gap-2 text-xs text-gray-500 dark:text-gray-400">
-                <span className="rounded-full bg-indigo-50 px-2.5 py-1 font-medium text-indigo-700 dark:bg-indigo-900/40 dark:text-indigo-300">
-                  Провайдер: {result.provider}
-                </span>
-                <span className="rounded-full bg-purple-50 px-2.5 py-1 font-medium text-purple-700 dark:bg-purple-900/40 dark:text-purple-300">
-                  Модель: {result.model}
-                </span>
-                <span>Токенов: {result.tokens_used}</span>
+              <div className="card flex flex-wrap items-center gap-2 p-3.5 text-xs">
+                <span className="badge badge-brand">Провайдер: {result.provider}</span>
+                <span className="badge badge-neutral">Модель: {result.model}</span>
+                <span className="badge badge-neutral">Токенов: {result.tokens_used}</span>
                 {saveToDb && (
-                  <Link to="/ideas" className="font-medium text-indigo-600 hover:underline dark:text-indigo-400">
-                    Посмотреть сохранённые идеи →
+                  <Link
+                    to="/ideas"
+                    className="ml-auto inline-flex items-center gap-1 font-semibold text-brand-600 hover:text-brand-500 dark:text-brand-300"
+                  >
+                    Посмотреть идеи <ArrowRightIcon className="h-3.5 w-3.5" />
                   </Link>
                 )}
               </div>
 
               {result.ideas?.map((idea, index) => (
-                <article key={index} className="rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-gray-900">
-                  <div className="mb-2 flex items-start justify-between gap-2">
-                    <h2 className="text-lg font-semibold text-gray-900 dark:text-white">{idea.title}</h2>
-                    {idea.category && (
-                      <span className="shrink-0 rounded-full bg-gray-100 px-2.5 py-0.5 text-xs text-gray-600 dark:bg-gray-800 dark:text-gray-300">
-                        {categoryLabel(idea.category)}
+                <article key={index} className="card card-pad animate-fade-up" style={{ animationDelay: `${index * 60}ms` }}>
+                  <div className="mb-3 flex items-start justify-between gap-3">
+                    <div className="flex items-start gap-3">
+                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand-50 text-xs font-bold text-brand-600 dark:bg-brand-500/15 dark:text-brand-300">
+                        {String(index + 1).padStart(2, '0')}
                       </span>
+                      <h2 className="font-display text-lg font-bold leading-snug tracking-tight text-slate-900 dark:text-white">
+                        {idea.title}
+                      </h2>
+                    </div>
+                    {idea.category && <span className="badge badge-neutral shrink-0">{categoryLabel(idea.category)}</span>}
+                  </div>
+                  <p className="text-sm leading-relaxed text-slate-600 dark:text-slate-300">{idea.description}</p>
+
+                  <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                    {idea.advantages?.length > 0 && (
+                      <div className="rounded-2xl border border-emerald-100 bg-emerald-50/60 p-4 dark:border-emerald-500/15 dark:bg-emerald-500/[0.07]">
+                        <h3 className="mb-2 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-emerald-700 dark:text-emerald-300">
+                          <CheckCircleIcon className="h-4 w-4" /> Преимущества
+                        </h3>
+                        <ul className="space-y-1.5 text-sm text-emerald-800/90 dark:text-emerald-200/80">
+                          {idea.advantages.map((a) => (
+                            <li key={a} className="flex gap-2">
+                              <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-emerald-500" />{a}
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+                    {idea.risks?.length > 0 && (
+                      <div className="rounded-2xl border border-amber-100 bg-amber-50/60 p-4 dark:border-amber-500/15 dark:bg-amber-500/[0.07]">
+                        <h3 className="mb-2 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-amber-700 dark:text-amber-300">
+                          <ExclamationTriangleIcon className="h-4 w-4" /> Риски
+                        </h3>
+                        <ul className="space-y-1.5 text-sm text-amber-800/90 dark:text-amber-200/80">
+                          {idea.risks.map((r) => (
+                            <li key={r} className="flex gap-2">
+                              <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-amber-500" />{r}
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
                     )}
                   </div>
-                  <p className="text-sm text-gray-600 dark:text-gray-400">{idea.description}</p>
-
-                  {idea.advantages?.length > 0 && (
-                    <div className="mt-3">
-                      <h3 className="mb-1 flex items-center gap-1 text-xs font-semibold text-emerald-600 dark:text-emerald-400">
-                        <CheckCircleIcon className="h-4 w-4" /> Преимущества
-                      </h3>
-                      <ul className="list-inside list-disc text-sm text-gray-600 dark:text-gray-400">
-                        {idea.advantages.map((a) => <li key={a}>{a}</li>)}
-                      </ul>
-                    </div>
-                  )}
-
-                  {idea.risks?.length > 0 && (
-                    <div className="mt-3">
-                      <h3 className="mb-1 flex items-center gap-1 text-xs font-semibold text-amber-600 dark:text-amber-400">
-                        <ExclamationTriangleIcon className="h-4 w-4" /> Риски
-                      </h3>
-                      <ul className="list-inside list-disc text-sm text-gray-600 dark:text-gray-400">
-                        {idea.risks.map((r) => <li key={r}>{r}</li>)}
-                      </ul>
-                    </div>
-                  )}
 
                   {idea.implementation_steps?.length > 0 && (
-                    <div className="mt-3">
-                      <h3 className="mb-1 text-xs font-semibold text-gray-700 dark:text-gray-300">Шаги реализации</h3>
-                      <ol className="list-inside list-decimal text-sm text-gray-600 dark:text-gray-400">
-                        {idea.implementation_steps.map((step) => <li key={step}>{step}</li>)}
+                    <div className="mt-3 rounded-2xl bg-slate-50 p-4 dark:bg-white/[0.03]">
+                      <h3 className="mb-2 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-slate-600 dark:text-slate-300">
+                        <ListBulletIcon className="h-4 w-4" /> Шаги реализации
+                      </h3>
+                      <ol className="space-y-1.5 text-sm text-slate-600 dark:text-slate-400">
+                        {idea.implementation_steps.map((step, stepIndex) => (
+                          <li key={step} className="flex gap-2.5">
+                            <span className="font-semibold text-brand-500 dark:text-brand-300">{stepIndex + 1}.</span>
+                            {step}
+                          </li>
+                        ))}
                       </ol>
                     </div>
                   )}

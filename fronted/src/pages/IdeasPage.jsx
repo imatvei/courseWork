@@ -5,6 +5,7 @@ import {
   ChatBubbleLeftIcon,
   EyeIcon,
   FunnelIcon,
+  LightBulbIcon,
   MagnifyingGlassIcon,
   PlusIcon,
   SparklesIcon,
@@ -121,30 +122,21 @@ export default function IdeasPage() {
     [ideas],
   )
 
-  const inputClass =
-    'w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 dark:border-gray-600 dark:bg-gray-900 dark:text-white'
-
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Идеи</h1>
-          <p className="text-sm text-gray-500 dark:text-gray-400">
+          <p className="eyebrow mb-1">Банк идей</p>
+          <h1 className="page-title">Идеи</h1>
+          <p className="page-subtitle">
             {stats.total} идей · {stats.approved} одобрено · {stats.votes} голосов
           </p>
         </div>
-        <div className="flex gap-2">
-          <Link
-            to="/ai-generate"
-            className="flex items-center gap-2 rounded-lg border border-indigo-200 px-4 py-2 text-sm font-medium text-indigo-700 hover:bg-indigo-50 dark:border-indigo-800 dark:text-indigo-300 dark:hover:bg-indigo-950"
-          >
+        <div className="flex flex-wrap gap-2">
+          <Link to="/ai-generate" className="btn btn-secondary">
             <SparklesIcon className="h-4 w-4" /> AI-генерация
           </Link>
-          <button
-            type="button"
-            onClick={() => setShowForm((v) => !v)}
-            className="flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700"
-          >
+          <button type="button" onClick={() => setShowForm((v) => !v)} className="btn btn-primary">
             {showForm ? <XMarkIcon className="h-4 w-4" /> : <PlusIcon className="h-4 w-4" />}
             {showForm ? 'Закрыть' : 'Новая идея'}
           </button>
@@ -152,54 +144,98 @@ export default function IdeasPage() {
       </div>
 
       {showForm && (
-        <form
-          onSubmit={handleCreate}
-          className="space-y-4 rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-gray-900"
-        >
-          <h2 className="font-semibold text-gray-900 dark:text-white">Создать идею</h2>
+        <form onSubmit={handleCreate} className="card card-pad animate-fade-up space-y-5">
+          <div className="flex items-start gap-3">
+            <span className="icon-tile bg-brand-50 text-brand-600 dark:bg-brand-500/15 dark:text-brand-300">
+              <LightBulbIcon className="h-5 w-5" />
+            </span>
+            <div>
+              <h2 className="section-title">Создать идею</h2>
+              <p className="text-sm text-slate-500 dark:text-slate-400">
+                Опишите суть и пользу — команда сможет обсудить и поддержать идею.
+              </p>
+            </div>
+          </div>
+
           <div>
-            <label className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">Название</label>
-            <input required value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} className={inputClass} placeholder="Кратко о идее" />
+            <label className="label" htmlFor="idea-title">Название</label>
+            <input
+              id="idea-title"
+              required
+              value={form.title}
+              onChange={(e) => setForm({ ...form, title: e.target.value })}
+              className="input"
+              placeholder="Кратко о идее"
+            />
           </div>
           <div>
-            <label className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">Описание</label>
-            <textarea required rows={3} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} className={inputClass} placeholder="Что предлагаете и зачем это нужно" />
+            <label className="label" htmlFor="idea-description">Описание</label>
+            <textarea
+              id="idea-description"
+              required
+              rows={3}
+              value={form.description}
+              onChange={(e) => setForm({ ...form, description: e.target.value })}
+              className="textarea"
+              placeholder="Что предлагаете и зачем это нужно"
+            />
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
-              <label className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">Категория</label>
-              <select value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })} className={inputClass}>
+              <label className="label" htmlFor="idea-category">Категория</label>
+              <select
+                id="idea-category"
+                value={form.category}
+                onChange={(e) => setForm({ ...form, category: e.target.value })}
+                className="select"
+              >
                 {IDEA_CATEGORIES.map((c) => (
                   <option key={c.value} value={c.value}>{c.label}</option>
                 ))}
               </select>
             </div>
             <div>
-              <label className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">Теги (через запятую)</label>
-              <input value={form.tags} onChange={(e) => setForm({ ...form, tags: e.target.value })} className={inputClass} placeholder="ai, экология" />
+              <label className="label" htmlFor="idea-tags">Теги</label>
+              <input
+                id="idea-tags"
+                value={form.tags}
+                onChange={(e) => setForm({ ...form, tags: e.target.value })}
+                className="input"
+                placeholder="ai, экология"
+              />
+              <p className="field-hint">Перечислите через запятую</p>
             </div>
           </div>
-          <div className="flex justify-end">
-            <button type="submit" disabled={saving} className="rounded-lg bg-indigo-600 px-5 py-2 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-60">
-              {saving ? 'Сохранение...' : 'Создать'}
+          <div className="flex justify-end gap-2 border-t border-slate-100 pt-4 dark:border-white/[0.06]">
+            <button type="button" onClick={() => setShowForm(false)} className="btn btn-secondary">
+              Отмена
+            </button>
+            <button type="submit" disabled={saving} className="btn btn-primary">
+              {saving ? 'Сохранение...' : 'Создать идею'}
             </button>
           </div>
         </form>
       )}
 
-      <div className="flex flex-col gap-3 sm:flex-row">
+      <div className="card flex flex-col gap-3 p-3 sm:flex-row sm:items-center">
         <form onSubmit={submitSearch} className="relative flex-1">
-          <MagnifyingGlassIcon className="pointer-events-none absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-gray-400" />
+          <MagnifyingGlassIcon className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
           <input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="w-full rounded-lg border border-gray-300 bg-white py-2.5 pl-10 pr-3 text-sm outline-none focus:border-indigo-500 dark:border-gray-600 dark:bg-gray-900 dark:text-white"
-            placeholder="Поиск идей..."
+            className="input pl-10"
+            placeholder="Поиск идей по названию и описанию..."
+            aria-label="Поиск идей"
           />
         </form>
         <div className="flex items-center gap-2">
-          <FunnelIcon className="h-5 w-5 text-gray-400" />
-          <select value={category} onChange={(e) => setCategory(e.target.value)} className="rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm dark:border-gray-600 dark:bg-gray-900 dark:text-white">
+          <FunnelIcon className="h-4 w-4 text-slate-400" />
+          <select
+            value={category}
+            onChange={(e) => setCategory(e.target.value)}
+            className="select min-w-[170px]"
+            aria-label="Фильтр по категории"
+          >
             <option value="">Все категории</option>
             {IDEA_CATEGORIES.map((c) => (
               <option key={c.value} value={c.value}>{c.label}</option>
@@ -211,45 +247,68 @@ export default function IdeasPage() {
       {loading ? (
         <LoadingSpinner text="Загрузка идей..." />
       ) : ideas.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-gray-300 p-12 text-center dark:border-gray-700">
-          <p className="text-gray-500 dark:text-gray-400">Идей пока нет. Создайте первую или сгенерируйте с помощью AI.</p>
+        <div className="empty-state">
+          <span className="mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-brand-50 text-brand-500 dark:bg-brand-500/10 dark:text-brand-300">
+            <LightBulbIcon className="h-7 w-7" />
+          </span>
+          <h3 className="font-display text-lg font-bold text-slate-900 dark:text-white">Идей пока нет</h3>
+          <p className="mt-1 max-w-sm text-sm text-slate-500 dark:text-slate-400">
+            Создайте первую идею вручную или сгенерируйте несколько концепций с помощью AI.
+          </p>
+          <div className="mt-5 flex flex-wrap justify-center gap-2">
+            <button type="button" onClick={() => setShowForm(true)} className="btn btn-primary">
+              <PlusIcon className="h-4 w-4" /> Создать идею
+            </button>
+            <Link to="/ai-generate" className="btn btn-secondary">
+              <SparklesIcon className="h-4 w-4" /> AI-студия
+            </Link>
+          </div>
         </div>
       ) : (
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           {ideas.map((idea) => (
-            <article key={idea.id} className="flex flex-col rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-gray-900">
-              <div className="mb-2 flex items-start justify-between gap-2">
-                <span className="rounded-full bg-gray-100 px-2.5 py-0.5 text-xs font-medium text-gray-600 dark:bg-gray-800 dark:text-gray-300">
-                  {categoryLabel(idea.category)}
-                </span>
-                <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${STATUS_COLORS[idea.status] || ''}`}>
+            <article key={idea.id} className="card card-interactive group relative flex flex-col overflow-hidden p-5">
+              <span className="absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r from-brand-500 via-violet-500 to-fuchsia-500 opacity-0 transition group-hover:opacity-100" />
+              <div className="mb-3 flex items-start justify-between gap-2">
+                <span className="badge badge-neutral">{categoryLabel(idea.category)}</span>
+                <span className={`badge ${STATUS_COLORS[idea.status] || 'badge-neutral'}`}>
                   {IDEA_STATUS_LABELS[idea.status] || idea.status}
                 </span>
               </div>
-              <Link to={`/ideas/${idea.id}`} className="mb-2 line-clamp-2 text-lg font-semibold text-gray-900 hover:text-indigo-600 dark:text-white dark:hover:text-indigo-400">
+              <Link
+                to={`/ideas/${idea.id}`}
+                className="line-clamp-2 font-display text-lg font-bold leading-snug tracking-tight text-slate-900 transition hover:text-brand-600 dark:text-white dark:hover:text-brand-300"
+              >
                 {idea.title}
               </Link>
-              <p className="mb-4 line-clamp-3 flex-1 text-sm text-gray-600 dark:text-gray-400">
+              <p className="mt-2 line-clamp-3 flex-1 text-sm leading-relaxed text-slate-600 dark:text-slate-400">
                 {idea.description}
               </p>
               {idea.tags?.length > 0 && (
-                <div className="mb-3 flex flex-wrap gap-1">
-                  {idea.tags.map((tag) => (
-                    <span key={tag} className="rounded bg-indigo-50 px-2 py-0.5 text-xs text-indigo-600 dark:bg-indigo-900/40 dark:text-indigo-300">
-                      #{tag}
-                    </span>
+                <div className="mt-3 flex flex-wrap gap-1.5">
+                  {idea.tags.slice(0, 4).map((tag) => (
+                    <span key={tag} className="badge badge-brand">#{tag}</span>
                   ))}
                 </div>
               )}
-              <div className="mt-auto flex items-center justify-between border-t border-gray-100 pt-3 text-sm text-gray-500 dark:border-gray-800 dark:text-gray-400">
-                <div className="flex items-center gap-3">
-                  <button type="button" onClick={() => handleVote(idea.id, 'upvote')} className="flex items-center gap-1 hover:text-indigo-600" title="Голос за">
+              <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3 text-sm dark:border-white/[0.06]">
+                <div className="flex items-center gap-1 text-slate-500 dark:text-slate-400">
+                  <button
+                    type="button"
+                    onClick={() => handleVote(idea.id, 'upvote')}
+                    className="inline-flex items-center gap-1 rounded-lg px-2 py-1 font-medium transition hover:bg-brand-50 hover:text-brand-600 dark:hover:bg-brand-500/10 dark:hover:text-brand-300"
+                    title="Голос за"
+                  >
                     <ArrowUpIcon className="h-4 w-4" /> {idea.votes_count ?? 0}
                   </button>
-                  <span className="flex items-center gap-1"><ChatBubbleLeftIcon className="h-4 w-4" /> {idea.comments_count ?? 0}</span>
-                  <span className="flex items-center gap-1"><EyeIcon className="h-4 w-4" /> {idea.views_count ?? 0}</span>
+                  <span className="inline-flex items-center gap-1 px-2 py-1">
+                    <ChatBubbleLeftIcon className="h-4 w-4" /> {idea.comments_count ?? 0}
+                  </span>
+                  <span className="inline-flex items-center gap-1 px-2 py-1">
+                    <EyeIcon className="h-4 w-4" /> {idea.views_count ?? 0}
+                  </span>
                 </div>
-                <span className="text-xs">{formatDate(idea.created_at)}</span>
+                <span className="text-xs text-slate-400">{formatDate(idea.created_at)}</span>
               </div>
             </article>
           ))}

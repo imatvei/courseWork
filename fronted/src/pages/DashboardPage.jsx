@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
+  ArrowRightIcon,
   ArrowTrendingUpIcon,
   ChatBubbleLeftIcon,
   HandThumbUpIcon,
@@ -14,18 +15,27 @@ import { useAuth } from '../contexts/AuthContext'
 import LoadingSpinner from '../components/LoadingSpinner'
 import { IDEA_STATUS_LABELS, STATUS_COLORS, formatDate } from '../utils/format'
 
-function StatCard({ icon: Icon, label, value, color }) {
+const STAT_STYLES = {
+  brand: 'bg-brand-50 text-brand-600 dark:bg-brand-500/15 dark:text-brand-300',
+  emerald: 'bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-300',
+  amber: 'bg-amber-50 text-amber-600 dark:bg-amber-500/15 dark:text-amber-300',
+  violet: 'bg-violet-50 text-violet-600 dark:bg-violet-500/15 dark:text-violet-300',
+}
+
+function StatCard({ icon: Icon, label, value, tone = 'brand', hint }) {
   return (
-    <div className="rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-gray-900">
-      <div className="flex items-center justify-between">
-        <div>
-          <p className="text-sm text-gray-500 dark:text-gray-400">{label}</p>
-          <p className="mt-1 text-3xl font-bold text-gray-900 dark:text-white">{value}</p>
-        </div>
-        <div className={`flex h-12 w-12 items-center justify-center rounded-xl ${color}`}>
-          <Icon className="h-6 w-6" />
-        </div>
+    <div className="card card-interactive p-5">
+      <div className="flex items-start justify-between">
+        <span className={`icon-tile ${STAT_STYLES[tone]}`}>
+          <Icon className="h-5 w-5" />
+        </span>
+        <span className="badge badge-neutral">всего</span>
       </div>
+      <p className="mt-4 font-display text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white">
+        {value}
+      </p>
+      <p className="mt-0.5 text-sm font-medium text-slate-500 dark:text-slate-400">{label}</p>
+      {hint && <p className="mt-1 text-[11px] text-slate-400 dark:text-slate-500">{hint}</p>}
     </div>
   )
 }
@@ -68,72 +78,126 @@ export default function DashboardPage() {
 
   if (loading) return <LoadingSpinner text="Загрузка дашборда..." />
 
+  const firstName = (user?.name || 'пользователь').split(' ')[0]
+  const trendScore = (item) =>
+    (item.votes_count || 0) * 3 + (item.comments_count || 0) * 2 + (item.views_count || 0)
+  const maxTrendScore = Math.max(1, ...trending.map(trendScore))
+
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900 dark:text-white">
-            Привет, {user?.name || 'пользователь'}! 👋
-          </h1>
-          <p className="text-sm text-gray-500 dark:text-gray-400">
-            Обзор вашей активности на платформе
-          </p>
+          <p className="eyebrow mb-1">Обзор</p>
+          <h1 className="page-title">Привет, {firstName}!</h1>
+          <p className="page-subtitle">Вот что происходит в вашем рабочем пространстве.</p>
         </div>
-        <div className="flex gap-2">
-          <Link
-            to="/ideas"
-            className="flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700"
-          >
+        <div className="flex flex-wrap gap-2">
+          <Link to="/ideas" className="btn btn-secondary">
             <PlusIcon className="h-4 w-4" /> Новая идея
           </Link>
-          <Link
-            to="/ai-generate"
-            className="flex items-center gap-2 rounded-lg border border-indigo-200 px-4 py-2 text-sm font-medium text-indigo-700 hover:bg-indigo-50 dark:border-indigo-800 dark:text-indigo-300 dark:hover:bg-indigo-950"
-          >
+          <Link to="/ai-generate" className="btn btn-primary">
             <SparklesIcon className="h-4 w-4" /> AI-генерация
           </Link>
         </div>
       </div>
 
-      {error && (
-        <div className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800 dark:border-amber-800 dark:bg-amber-900/30 dark:text-amber-200">
-          {error}
-        </div>
-      )}
+      {error && <div className="alert-warning">{error}</div>}
 
+      {/* Hero */}
+      <section className="relative overflow-hidden rounded-3xl bg-[#0b1020] p-6 text-white shadow-card sm:p-8">
+        <div className="pointer-events-none absolute inset-0 bg-hero-mesh" />
+        <div className="pointer-events-none absolute inset-0 bg-grid opacity-20" />
+        <div className="pointer-events-none absolute -right-16 -top-20 h-64 w-64 rounded-full bg-brand-500/20 blur-3xl" />
+
+        <div className="relative flex flex-col gap-8 lg:flex-row lg:items-center lg:justify-between">
+          <div className="max-w-2xl">
+            <span className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.06] px-3 py-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-white/70">
+              <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+              Платформа активна
+            </span>
+            <h2 className="mt-4 font-display text-2xl font-extrabold leading-tight tracking-tight text-balance sm:text-3xl">
+              Превратите следующую идею в реальный проект
+            </h2>
+            <p className="mt-2 max-w-xl text-sm leading-relaxed text-slate-300">
+              Опишите задачу — AI предложит концепции, преимущества, риски и план реализации.
+              Лучшие идеи команда сможет обсудить и запустить в работу.
+            </p>
+            <div className="mt-6 flex flex-wrap gap-2.5">
+              <Link to="/ai-generate" className="btn btn-primary">
+                <SparklesIcon className="h-4 w-4" /> Сгенерировать идею
+              </Link>
+              <Link
+                to="/ideas"
+                className="btn border border-white/15 bg-white/[0.06] text-white hover:bg-white/[0.12]"
+              >
+                Перейти к идеям <ArrowRightIcon className="h-4 w-4" />
+              </Link>
+            </div>
+          </div>
+
+          <div className="w-full max-w-xs shrink-0 rounded-2xl border border-white/10 bg-white/[0.06] p-5 backdrop-blur">
+            <div className="flex items-center justify-between">
+              <span className="flex items-center gap-2 text-xs font-semibold text-white/80">
+                <SparklesIcon className="h-4 w-4 text-amber-300" /> AI-модуль
+              </span>
+              <span className="badge bg-emerald-400/15 text-emerald-300">online</span>
+            </div>
+            <p className="mt-4 font-display text-2xl font-extrabold">GigaChat</p>
+            <p className="mt-1 text-xs text-slate-400">Sber AI · mock fallback включён</p>
+            <div className="mt-4 flex items-end gap-1">
+              {[38, 62, 48, 74, 56, 88, 70, 96].map((height, index) => (
+                <span
+                  key={index}
+                  className="flex-1 rounded-t bg-gradient-to-t from-brand-500/40 to-brand-300"
+                  style={{ height: `${height * 0.42}px` }}
+                />
+              ))}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Metrics */}
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard icon={LightBulbIcon} label="Мои идеи" value={overview?.total_ideas ?? 0} color="bg-indigo-100 text-indigo-600 dark:bg-indigo-900/50 dark:text-indigo-300" />
-        <StatCard icon={RocketLaunchIcon} label="Проекты" value={overview?.total_projects ?? 0} color="bg-emerald-100 text-emerald-600 dark:bg-emerald-900/50 dark:text-emerald-300" />
-        <StatCard icon={HandThumbUpIcon} label="Голоса" value={overview?.total_votes ?? 0} color="bg-amber-100 text-amber-600 dark:bg-amber-900/50 dark:text-amber-300" />
-        <StatCard icon={ChatBubbleLeftIcon} label="Комментарии" value={overview?.total_comments ?? 0} color="bg-purple-100 text-purple-600 dark:bg-purple-900/50 dark:text-purple-300" />
+        <StatCard icon={LightBulbIcon} label="Мои идеи" value={overview?.total_ideas ?? 0} tone="brand" hint="создано и сохранено" />
+        <StatCard icon={RocketLaunchIcon} label="Проекты" value={overview?.total_projects ?? 0} tone="emerald" hint="в работе и завершённые" />
+        <StatCard icon={HandThumbUpIcon} label="Голоса" value={overview?.total_votes ?? 0} tone="amber" hint="отдано вами" />
+        <StatCard icon={ChatBubbleLeftIcon} label="Комментарии" value={overview?.total_comments ?? 0} tone="violet" hint="написано вами" />
       </div>
 
       <div className="grid gap-6 lg:grid-cols-2">
-        <section className="rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-gray-900">
-          <div className="mb-4 flex items-center justify-between">
-            <h2 className="font-semibold text-gray-900 dark:text-white">Последние идеи</h2>
-            <Link to="/ideas" className="text-sm font-medium text-indigo-600 hover:underline dark:text-indigo-400">
-              Все идеи
+        <section className="card">
+          <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4 dark:border-white/[0.06]">
+            <div>
+              <h2 className="section-title">Последние идеи</h2>
+              <p className="text-xs text-slate-500 dark:text-slate-400">Свежие предложения платформы</p>
+            </div>
+            <Link to="/ideas" className="btn btn-ghost btn-sm">
+              Все идеи <ArrowRightIcon className="h-3.5 w-3.5" />
             </Link>
           </div>
           {recent.length === 0 ? (
-            <p className="py-8 text-center text-sm text-gray-500 dark:text-gray-400">
-              Пока нет идей. Создайте первую!
-            </p>
+            <div className="empty-state m-4 border-0 bg-transparent py-10">
+              <LightBulbIcon className="mb-2 h-9 w-9 text-slate-300 dark:text-slate-600" />
+              <p className="text-sm text-slate-500 dark:text-slate-400">Пока нет идей. Создайте первую!</p>
+            </div>
           ) : (
-            <ul className="divide-y divide-gray-100 dark:divide-gray-800">
+            <ul className="divide-y divide-slate-100 dark:divide-white/[0.06]">
               {recent.map((idea) => (
-                <li key={idea.id} className="py-3">
-                  <Link to={`/ideas/${idea.id}`} className="flex items-start justify-between gap-3">
+                <li key={idea.id}>
+                  <Link
+                    to={`/ideas/${idea.id}`}
+                    className="group flex items-start justify-between gap-3 px-5 py-3.5 transition hover:bg-slate-50/80 dark:hover:bg-white/[0.03]"
+                  >
                     <div className="min-w-0">
-                      <p className="truncate font-medium text-gray-900 hover:text-indigo-600 dark:text-white dark:hover:text-indigo-400">
+                      <p className="truncate text-sm font-semibold text-slate-900 transition group-hover:text-brand-600 dark:text-white dark:group-hover:text-brand-300">
                         {idea.title}
                       </p>
-                      <p className="text-xs text-gray-500 dark:text-gray-400">
-                        {formatDate(idea.created_at)} · {idea.votes_count} голосов
+                      <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+                        {formatDate(idea.created_at)} · {idea.votes_count ?? 0} голосов · {idea.comments_count ?? 0} комментариев
                       </p>
                     </div>
-                    <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs ${STATUS_COLORS[idea.status] || ''}`}>
+                    <span className={`badge shrink-0 ${STATUS_COLORS[idea.status] || 'badge-neutral'}`}>
                       {IDEA_STATUS_LABELS[idea.status] || idea.status}
                     </span>
                   </Link>
@@ -143,30 +207,61 @@ export default function DashboardPage() {
           )}
         </section>
 
-        <section className="rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-gray-900">
-          <div className="mb-4 flex items-center gap-2">
-            <ArrowTrendingUpIcon className="h-5 w-5 text-indigo-500" />
-            <h2 className="font-semibold text-gray-900 dark:text-white">Тренды недели</h2>
+        <section className="card">
+          <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4 dark:border-white/[0.06]">
+            <div className="flex items-center gap-2.5">
+              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-50 text-brand-600 dark:bg-brand-500/15 dark:text-brand-300">
+                <ArrowTrendingUpIcon className="h-4 w-4" />
+              </span>
+              <div>
+                <h2 className="section-title">Тренды недели</h2>
+                <p className="text-xs text-slate-500 dark:text-slate-400">По вовлечённости аудитории</p>
+              </div>
+            </div>
           </div>
           {trending.length === 0 ? (
-            <p className="py-8 text-center text-sm text-gray-500 dark:text-gray-400">
-              Недостаточно данных для трендов.
-            </p>
+            <div className="empty-state m-4 border-0 bg-transparent py-10">
+              <ArrowTrendingUpIcon className="mb-2 h-9 w-9 text-slate-300 dark:text-slate-600" />
+              <p className="text-sm text-slate-500 dark:text-slate-400">Недостаточно данных для трендов.</p>
+            </div>
           ) : (
-            <ol className="space-y-3">
-              {trending.map((item, index) => (
-                <li key={item.idea_id} className="flex items-center gap-3">
-                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-indigo-50 text-xs font-bold text-indigo-600 dark:bg-indigo-900/50 dark:text-indigo-300">
-                    {index + 1}
-                  </span>
-                  <Link to={`/ideas/${item.idea_id}`} className="min-w-0 flex-1 truncate text-sm font-medium text-gray-900 hover:text-indigo-600 dark:text-white dark:hover:text-indigo-400">
-                    {item.title}
-                  </Link>
-                  <span className="text-xs text-gray-500 dark:text-gray-400">
-                    {item.engagement_score} очк.
-                  </span>
-                </li>
-              ))}
+            <ol className="space-y-1 p-3">
+              {trending.map((item, index) => {
+                const points = trendScore(item)
+                const score = points === 0 ? 0 : Math.max(4, Math.round((points / maxTrendScore) * 100))
+                return (
+                  <li key={item.idea_id}>
+                    <Link
+                      to={`/ideas/${item.idea_id}`}
+                      className="group flex items-center gap-3 rounded-xl px-2 py-2.5 transition hover:bg-slate-50 dark:hover:bg-white/[0.03]"
+                    >
+                      <span
+                        className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-bold ${
+                          index === 0
+                            ? 'bg-gradient-to-br from-amber-400 to-orange-500 text-white shadow-sm'
+                            : 'bg-slate-100 text-slate-500 dark:bg-white/[0.07] dark:text-slate-300'
+                        }`}
+                      >
+                        {index + 1}
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-sm font-semibold text-slate-900 transition group-hover:text-brand-600 dark:text-white dark:group-hover:text-brand-300">
+                          {item.title}
+                        </p>
+                        <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-slate-100 dark:bg-white/[0.07]">
+                          <div
+                            className="h-full rounded-full bg-gradient-to-r from-brand-500 to-violet-500"
+                            style={{ width: `${score}%` }}
+                          />
+                        </div>
+                      </div>
+                      <span className="shrink-0 text-xs font-semibold text-slate-500 dark:text-slate-400">
+                        {points} очк.
+                      </span>
+                    </Link>
+                  </li>
+                )
+              })}
             </ol>
           )}
         </section>

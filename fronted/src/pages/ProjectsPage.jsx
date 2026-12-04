@@ -1,6 +1,12 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { CalendarIcon, PlusIcon, RocketLaunchIcon, XMarkIcon } from '@heroicons/react/24/outline'
+import {
+  ArrowRightIcon,
+  CalendarIcon,
+  PlusIcon,
+  RocketLaunchIcon,
+  XMarkIcon,
+} from '@heroicons/react/24/outline'
 import { ideasAPI, projectsAPI } from '../services/api'
 import { useAuth } from '../contexts/AuthContext'
 import { useNotification } from '../contexts/NotificationContext'
@@ -88,40 +94,62 @@ export default function ProjectsPage() {
     }
   }
 
-  const inputClass =
-    'w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 dark:border-gray-600 dark:bg-gray-900 dark:text-white'
+  const stats = useMemo(() => {
+    const active = projects.filter((p) => p.status === 'active' || p.status === 'planning').length
+    const completed = projects.filter((p) => p.status === 'completed').length
+    return { active, completed }
+  }, [projects])
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Проекты</h1>
-          <p className="text-sm text-gray-500 dark:text-gray-400">
-            Проекты, созданные на основе идей
+          <p className="eyebrow mb-1">Реализация</p>
+          <h1 className="page-title">Проекты</h1>
+          <p className="page-subtitle">
+            {projects.length} проектов · {stats.active} в работе · {stats.completed} завершено
           </p>
         </div>
-        <button
-          type="button"
-          onClick={() => setShowForm((v) => !v)}
-          className="flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700"
-        >
+        <button type="button" onClick={() => setShowForm((v) => !v)} className="btn btn-primary">
           {showForm ? <XMarkIcon className="h-4 w-4" /> : <PlusIcon className="h-4 w-4" />}
           {showForm ? 'Закрыть' : 'Создать проект'}
         </button>
       </div>
 
       {showForm && (
-        <form onSubmit={handleCreate} className="space-y-4 rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-gray-900">
-          <h2 className="font-semibold text-gray-900 dark:text-white">Новый проект из идеи</h2>
+        <form onSubmit={handleCreate} className="card card-pad animate-fade-up space-y-5">
+          <div className="flex items-start gap-3">
+            <span className="icon-tile bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-300">
+              <RocketLaunchIcon className="h-5 w-5" />
+            </span>
+            <div>
+              <h2 className="section-title">Новый проект из идеи</h2>
+              <p className="text-sm text-slate-500 dark:text-slate-400">
+                Выберите идею — название и описание подставятся автоматически.
+              </p>
+            </div>
+          </div>
+
           {ideas.length === 0 ? (
-            <p className="text-sm text-gray-500 dark:text-gray-400">
-              Нет доступных идей. Сначала создайте идею на странице «Идеи».
-            </p>
+            <div className="rounded-2xl border border-dashed border-slate-200 px-4 py-6 text-center dark:border-white/10">
+              <p className="text-sm text-slate-500 dark:text-slate-400">
+                Нет доступных идей. Сначала создайте идею на странице «Идеи».
+              </p>
+              <Link to="/ideas" className="btn btn-secondary btn-sm mt-3">
+                Перейти к идеям <ArrowRightIcon className="h-3.5 w-3.5" />
+              </Link>
+            </div>
           ) : (
             <>
               <div>
-                <label className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">Идея</label>
-                <select value={form.idea_id} onChange={(e) => selectIdea(e.target.value)} className={inputClass} required>
+                <label className="label" htmlFor="project-idea">Идея</label>
+                <select
+                  id="project-idea"
+                  value={form.idea_id}
+                  onChange={(e) => selectIdea(e.target.value)}
+                  className="select"
+                  required
+                >
                   <option value="">Выберите идею...</option>
                   {ideas.map((idea) => (
                     <option key={idea.id} value={idea.id}>{idea.title}</option>
@@ -129,15 +157,30 @@ export default function ProjectsPage() {
                 </select>
               </div>
               <div>
-                <label className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">Название проекта</label>
-                <input required value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} className={inputClass} />
+                <label className="label" htmlFor="project-title">Название проекта</label>
+                <input
+                  id="project-title"
+                  required
+                  value={form.title}
+                  onChange={(e) => setForm({ ...form, title: e.target.value })}
+                  className="input"
+                />
               </div>
               <div>
-                <label className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">Описание</label>
-                <textarea rows={3} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} className={inputClass} />
+                <label className="label" htmlFor="project-description">Описание</label>
+                <textarea
+                  id="project-description"
+                  rows={3}
+                  value={form.description}
+                  onChange={(e) => setForm({ ...form, description: e.target.value })}
+                  className="textarea"
+                />
               </div>
-              <div className="flex justify-end">
-                <button type="submit" disabled={saving} className="rounded-lg bg-indigo-600 px-5 py-2 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-60">
+              <div className="flex justify-end gap-2 border-t border-slate-100 pt-4 dark:border-white/[0.06]">
+                <button type="button" onClick={() => setShowForm(false)} className="btn btn-secondary">
+                  Отмена
+                </button>
+                <button type="submit" disabled={saving} className="btn btn-primary">
                   {saving ? 'Создание...' : 'Создать проект'}
                 </button>
               </div>
@@ -149,9 +192,17 @@ export default function ProjectsPage() {
       {loading ? (
         <LoadingSpinner text="Загрузка проектов..." />
       ) : projects.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-gray-300 p-12 text-center dark:border-gray-700">
-          <RocketLaunchIcon className="mx-auto mb-3 h-10 w-10 text-gray-400" />
-          <p className="text-gray-500 dark:text-gray-400">Проектов пока нет. Преобразуйте идею в проект.</p>
+        <div className="empty-state">
+          <span className="mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-500 dark:bg-emerald-500/10 dark:text-emerald-300">
+            <RocketLaunchIcon className="h-7 w-7" />
+          </span>
+          <h3 className="font-display text-lg font-bold text-slate-900 dark:text-white">Проектов пока нет</h3>
+          <p className="mt-1 max-w-sm text-sm text-slate-500 dark:text-slate-400">
+            Преобразуйте одобренную идею в проект, чтобы начать планирование и реализацию.
+          </p>
+          <button type="button" onClick={() => setShowForm(true)} className="btn btn-primary mt-5">
+            <PlusIcon className="h-4 w-4" /> Создать проект
+          </button>
         </div>
       ) : (
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
@@ -159,29 +210,41 @@ export default function ProjectsPage() {
             <Link
               key={project.id}
               to={`/projects/${project.id}`}
-              className="flex flex-col rounded-2xl border border-gray-200 bg-white p-5 transition-shadow hover:shadow-md dark:border-gray-800 dark:bg-gray-900"
+              className="card card-interactive group flex flex-col p-5"
             >
-              <div className="mb-2 flex items-center justify-between gap-2">
-                <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${STATUS_COLORS[project.status] || ''}`}>
+              <div className="mb-3 flex items-center justify-between gap-2">
+                <span className={`badge ${STATUS_COLORS[project.status] || 'badge-neutral'}`}>
                   {PROJECT_STATUS_LABELS[project.status] || project.status}
                 </span>
-                <span className="text-xs text-gray-400">#{project.id}</span>
+                <span className="text-xs font-medium text-slate-400">#{project.id}</span>
               </div>
-              <h2 className="mb-2 line-clamp-2 text-lg font-semibold text-gray-900 dark:text-white">{project.title}</h2>
-              <p className="mb-4 line-clamp-3 flex-1 text-sm text-gray-600 dark:text-gray-400">
+              <h2 className="line-clamp-2 font-display text-lg font-bold leading-snug tracking-tight text-slate-900 transition group-hover:text-brand-600 dark:text-white dark:group-hover:text-brand-300">
+                {project.title}
+              </h2>
+              <p className="mt-2 line-clamp-3 flex-1 text-sm leading-relaxed text-slate-600 dark:text-slate-400">
                 {project.description || 'Без описания'}
               </p>
-              <div className="mb-2">
-                <div className="mb-1 flex justify-between text-xs text-gray-500 dark:text-gray-400">
-                  <span>Прогресс</span>
-                  <span>{project.progress ?? 0}%</span>
+
+              <div className="mt-4">
+                <div className="mb-1.5 flex justify-between text-xs">
+                  <span className="font-medium text-slate-500 dark:text-slate-400">Прогресс</span>
+                  <span className="font-semibold text-slate-700 dark:text-slate-200">{project.progress ?? 0}%</span>
                 </div>
-                <div className="h-2 overflow-hidden rounded-full bg-gray-100 dark:bg-gray-800">
-                  <div className="h-full rounded-full bg-indigo-500" style={{ width: `${project.progress ?? 0}%` }} />
+                <div className="h-2 overflow-hidden rounded-full bg-slate-100 dark:bg-white/[0.07]">
+                  <div
+                    className="h-full rounded-full bg-gradient-to-r from-brand-500 to-violet-500 transition-all duration-500"
+                    style={{ width: `${project.progress ?? 0}%` }}
+                  />
                 </div>
               </div>
-              <div className="flex items-center gap-1 text-xs text-gray-400">
-                <CalendarIcon className="h-4 w-4" /> {formatDate(project.created_at)}
+
+              <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3 text-xs text-slate-400 dark:border-white/[0.06]">
+                <span className="inline-flex items-center gap-1.5">
+                  <CalendarIcon className="h-4 w-4" /> {formatDate(project.created_at)}
+                </span>
+                <span className="inline-flex items-center gap-1 font-medium text-brand-600 dark:text-brand-300">
+                  Открыть <ArrowRightIcon className="h-3.5 w-3.5" />
+                </span>
               </div>
             </Link>
           ))}

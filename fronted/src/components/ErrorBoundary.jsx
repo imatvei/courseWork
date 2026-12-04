@@ -1,4 +1,6 @@
 import { Component } from 'react'
+import { ArrowPathIcon, ExclamationTriangleIcon } from '@heroicons/react/24/outline'
+import Logo from './Logo'
 
 export default class ErrorBoundary extends Component {
   constructor(props) {
@@ -22,27 +24,31 @@ export default class ErrorBoundary extends Component {
   render() {
     if (this.state.hasError) {
       return (
-        <div className="flex min-h-screen items-center justify-center bg-gray-50 p-6 dark:bg-gray-900">
-          <div className="w-full max-w-lg rounded-2xl border border-red-200 bg-white p-8 text-center shadow-lg dark:border-red-800 dark:bg-gray-800">
-            <div className="mb-4 text-5xl">💥</div>
-            <h1 className="mb-2 text-2xl font-bold text-gray-900 dark:text-white">
-              Что-то пошло не так
-            </h1>
-            <p className="mb-6 text-gray-600 dark:text-gray-300">
-              Произошла непредвиденная ошибка. Попробуйте перезагрузить приложение.
-            </p>
-            {this.state.error?.message && (
-              <pre className="mb-6 overflow-auto rounded-lg bg-gray-100 p-3 text-left text-xs text-gray-700 dark:bg-gray-900 dark:text-gray-300">
-                {this.state.error.message}
-              </pre>
-            )}
-            <button
-              type="button"
-              onClick={this.handleReset}
-              className="rounded-lg bg-indigo-600 px-5 py-2.5 font-medium text-white hover:bg-indigo-700"
-            >
-              На главную
-            </button>
+        <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-[#f6f7fb] p-6 dark:bg-[#070b16]">
+          <div className="pointer-events-none absolute inset-0 bg-dots opacity-40 dark:opacity-10" />
+          <div className="relative w-full max-w-lg">
+            <div className="mb-8 flex justify-center">
+              <Logo />
+            </div>
+            <div className="card card-pad text-center">
+              <span className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-red-50 text-red-500 dark:bg-red-500/10 dark:text-red-300">
+                <ExclamationTriangleIcon className="h-7 w-7" />
+              </span>
+              <h1 className="font-display text-xl font-bold text-slate-900 dark:text-white">
+                Что-то пошло не так
+              </h1>
+              <p className="mt-2 text-sm leading-relaxed text-slate-500 dark:text-slate-400">
+                Произошла непредвиденная ошибка. Попробуйте перезагрузить приложение.
+              </p>
+              {this.state.error?.message && (
+                <pre className="mt-4 max-h-32 overflow-auto rounded-xl bg-slate-100 p-3 text-left text-xs text-slate-600 dark:bg-white/[0.04] dark:text-slate-300">
+                  {this.state.error.message}
+                </pre>
+              )}
+              <button type="button" onClick={this.handleReset} className="btn btn-primary mt-6">
+                <ArrowPathIcon className="h-4 w-4" /> На главную
+              </button>
+            </div>
           </div>
         </div>
       )
