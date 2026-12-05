@@ -84,7 +84,7 @@ export default function ValidationLandingPage() {
 
   if (notFound) {
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-slate-50 px-4 text-center dark:bg-[#070b14]">
+      <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-page px-4 text-center">
         <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-amber-50 text-amber-500 dark:bg-amber-500/10">
           <ExclamationTriangleIcon className="h-7 w-7" />
         </span>

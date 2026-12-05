@@ -4,7 +4,7 @@ import Logo from '../components/Logo'
 
 export default function NotFoundPage() {
   return (
-    <div className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden bg-[#f6f7fb] p-6 text-center dark:bg-[#070b16]">
+    <div className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden bg-page p-6 text-center">
       <div className="pointer-events-none absolute inset-0 bg-dots opacity-40 dark:opacity-10" />
       <div className="pointer-events-none absolute left-1/2 top-1/2 h-[420px] w-[420px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-brand-500/10 blur-3xl dark:bg-brand-500/15" />
 

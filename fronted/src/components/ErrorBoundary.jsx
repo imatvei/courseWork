@@ -24,7 +24,7 @@ export default class ErrorBoundary extends Component {
   render() {
     if (this.state.hasError) {
       return (
-        <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-[#f6f7fb] p-6 dark:bg-[#070b16]">
+        <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-page p-6">
           <div className="pointer-events-none absolute inset-0 bg-dots opacity-40 dark:opacity-10" />
           <div className="relative w-full max-w-lg">
             <div className="mb-8 flex justify-center">

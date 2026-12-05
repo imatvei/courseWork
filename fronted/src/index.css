@@ -1,24 +1,395 @@
 /* ============================================
    Idea Platform — design system
    Fonts: Manrope (display) + Inter (UI)
+   Themes: CSS variables + [data-theme] / [data-accent]
    ============================================ */
 
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
-/* ---------- Design tokens ---------- */
+/* ---------- Design tokens: light (default) ---------- */
 :root {
-  --brand-500: #6366f1;
-  --brand-600: #4f46e5;
-  --brand-700: #4338ca;
-  --ring: rgba(99, 102, 241, 0.35);
-  --page-bg: #f6f7fb;
-  --surface: #ffffff;
-  --surface-muted: #f8fafc;
-  --border: rgba(15, 23, 42, 0.08);
-  --text: #0f172a;
-  --text-muted: #64748b;
+  color-scheme: light;
+
+  /* Surfaces */
+  --page: 246 247 251;
+  --surface: 255 255 255;
+  --surface-2: 248 250 252;
+  --surface-3: 241 245 249;
+  --line: 226 232 240;
+  --line-soft: 241 245 249;
+  --sidebar: 11 16 32;
+
+  /* Text */
+  --fg: 15 23 42;
+  --fg-muted: 96 112 134;
+  --fg-subtle: 148 163 184;
+
+  /* Brand (indigo) */
+  --brand-50: 238 242 255;
+  --brand-100: 224 231 255;
+  --brand-200: 199 210 254;
+  --brand-300: 165 180 252;
+  --brand-400: 129 140 248;
+  --brand-500: 99 102 241;
+  --brand-600: 79 70 229;
+  --brand-700: 67 56 202;
+  --brand-800: 55 48 163;
+  --brand-900: 49 46 129;
+  --brand-950: 30 27 75;
+
+  /* Secondary accent (violet) */
+  --brand2-50: 245 243 255;
+  --brand2-100: 237 233 254;
+  --brand2-200: 221 214 254;
+  --brand2-300: 196 181 253;
+  --brand2-400: 167 139 250;
+  --brand2-500: 139 92 246;
+  --brand2-600: 124 58 237;
+  --brand2-700: 109 40 217;
+  --brand2-800: 91 33 182;
+  --brand2-900: 76 29 149;
+  --brand2-950: 46 16 101;
+
+  /* Neutral scale */
+  --slate-50: 248 250 252;
+  --slate-100: 241 245 249;
+  --slate-200: 226 232 240;
+  --slate-300: 203 213 225;
+  --slate-400: 148 163 184;
+  --slate-500: 100 116 139;
+  --slate-600: 71 85 105;
+  --slate-700: 51 65 85;
+  --slate-800: 30 41 59;
+  --slate-900: 15 23 42;
+  --slate-950: 2 6 23;
+
+  /* Derived tokens */
+  --brand-gradient: linear-gradient(135deg, #4f46e5 0%, #6d28d9 55%, #9333ea 100%);
+  --brand-soft: linear-gradient(
+    135deg,
+    rgb(var(--brand-500) / 0.1) 0%,
+    rgb(var(--brand2-500) / 0.1) 100%
+  );
+  --hero-mesh:
+    radial-gradient(900px 420px at 12% -10%, rgb(var(--brand-400) / 0.35), transparent 60%),
+    radial-gradient(700px 420px at 88% 0%, rgb(var(--brand2-400) / 0.28), transparent 55%),
+    radial-gradient(600px 500px at 60% 120%, rgb(var(--brand-500) / 0.18), transparent 60%);
+}
+
+/* ---------- Design tokens: dark (default) ---------- */
+.dark {
+  color-scheme: dark;
+
+  --page: 7 11 22;
+  --surface: 13 20 36;
+  --surface-2: 17 26 46;
+  --surface-3: 22 33 58;
+  --line: 30 41 59;
+  --line-soft: 17 26 46;
+
+  --fg: 248 250 252;
+  --fg-muted: 148 163 184;
+  --fg-subtle: 100 116 139;
+
+  --slate-50: 248 250 252;
+  --slate-100: 241 245 249;
+  --slate-200: 226 232 240;
+  --slate-300: 203 213 225;
+  --slate-400: 148 163 184;
+  --slate-500: 100 116 139;
+  --slate-600: 71 85 105;
+  --slate-700: 51 65 85;
+  --slate-800: 30 41 59;
+  --slate-900: 15 23 42;
+  --slate-950: 7 11 22;
+}
+
+/* ---------- Full theme: Warm Paper ---------- */
+[data-theme='warm-paper'] {
+  color-scheme: light;
+
+  --page: 250 247 242;
+  --surface: 255 253 249;
+  --surface-2: 243 237 227;
+  --surface-3: 235 226 212;
+  --line: 231 224 213;
+  --line-soft: 243 237 227;
+  --sidebar: 42 28 19;
+
+  --fg: 41 37 36;
+  --fg-muted: 112 105 100;
+  --fg-subtle: 168 162 158;
+
+  --slate-50: 250 247 242;
+  --slate-100: 243 237 227;
+  --slate-200: 231 224 213;
+  --slate-300: 214 202 187;
+  --slate-400: 168 162 158;
+  --slate-500: 120 113 108;
+  --slate-600: 87 83 78;
+  --slate-700: 68 64 60;
+  --slate-800: 41 37 36;
+  --slate-900: 28 25 23;
+  --slate-950: 12 10 9;
+
+  --brand-50: 250 246 242;
+  --brand-100: 243 233 223;
+  --brand-200: 230 211 193;
+  --brand-300: 214 183 156;
+  --brand-400: 195 154 120;
+  --brand-500: 169 124 86;
+  --brand-600: 140 97 66;
+  --brand-700: 113 77 52;
+  --brand-800: 91 62 43;
+  --brand-900: 74 51 36;
+  --brand-950: 42 28 19;
+
+  --brand2-50: 255 241 242;
+  --brand2-100: 255 228 230;
+  --brand2-200: 254 205 211;
+  --brand2-300: 253 164 175;
+  --brand2-400: 251 113 133;
+  --brand2-500: 244 63 94;
+  --brand2-600: 225 29 72;
+  --brand2-700: 190 18 60;
+  --brand2-800: 159 18 57;
+  --brand2-900: 136 19 55;
+  --brand2-950: 76 5 25;
+
+  --brand-gradient: linear-gradient(135deg, #4a3324 0%, #714d34 55%, #8c6142 100%);
+}
+
+/* ---------- Full theme: Forest ---------- */
+[data-theme='forest'] {
+  color-scheme: light;
+
+  --page: 243 247 244;
+  --surface: 255 255 255;
+  --surface-2: 234 242 236;
+  --surface-3: 220 231 223;
+  --line: 220 231 223;
+  --line-soft: 234 242 236;
+  --sidebar: 8 30 20;
+
+  --fg: 20 38 28;
+  --fg-muted: 91 111 98;
+  --fg-subtle: 138 160 147;
+
+  --slate-50: 243 247 244;
+  --slate-100: 230 239 233;
+  --slate-200: 220 231 223;
+  --slate-300: 195 213 201;
+  --slate-400: 138 160 147;
+  --slate-500: 91 111 98;
+  --slate-600: 71 88 76;
+  --slate-700: 55 70 59;
+  --slate-800: 37 51 42;
+  --slate-900: 20 38 28;
+  --slate-950: 8 19 13;
+
+  --brand-50: 236 253 245;
+  --brand-100: 209 250 229;
+  --brand-200: 167 243 208;
+  --brand-300: 110 231 183;
+  --brand-400: 52 211 153;
+  --brand-500: 5 150 105;
+  --brand-600: 4 120 87;
+  --brand-700: 6 95 70;
+  --brand-800: 6 78 59;
+  --brand-900: 6 78 59;
+  --brand-950: 2 44 34;
+
+  --brand2-50: 240 253 250;
+  --brand2-100: 204 251 241;
+  --brand2-200: 153 246 228;
+  --brand2-300: 94 234 212;
+  --brand2-400: 45 212 191;
+  --brand2-500: 20 184 166;
+  --brand2-600: 13 148 136;
+  --brand2-700: 15 118 110;
+  --brand2-800: 17 94 89;
+  --brand2-900: 19 78 74;
+  --brand2-950: 4 47 46;
+
+  --brand-gradient: linear-gradient(135deg, #064e3b 0%, #065f46 55%, #047857 100%);
+}
+
+/* ---------- Full theme: Midnight ---------- */
+[data-theme='midnight'] {
+  color-scheme: dark;
+
+  --page: 11 18 32;
+  --surface: 17 26 46;
+  --surface-2: 22 33 58;
+  --surface-3: 30 45 74;
+  --line: 40 56 82;
+  --line-soft: 22 33 58;
+  --sidebar: 9 17 31;
+
+  --fg: 226 232 240;
+  --fg-muted: 148 168 195;
+  --fg-subtle: 100 120 150;
+
+  --slate-50: 244 248 252;
+  --slate-100: 230 238 247;
+  --slate-200: 214 226 240;
+  --slate-300: 190 205 225;
+  --slate-400: 150 168 195;
+  --slate-500: 100 120 150;
+  --slate-600: 62 80 110;
+  --slate-700: 40 56 82;
+  --slate-800: 23 36 60;
+  --slate-900: 15 25 45;
+  --slate-950: 8 14 26;
+
+  --brand-50: 236 254 255;
+  --brand-100: 207 250 254;
+  --brand-200: 165 243 252;
+  --brand-300: 103 232 249;
+  --brand-400: 34 211 238;
+  --brand-500: 6 182 212;
+  --brand-600: 8 145 178;
+  --brand-700: 14 116 144;
+  --brand-800: 21 94 117;
+  --brand-900: 22 78 99;
+  --brand-950: 8 51 68;
+
+  --brand2-50: 238 242 255;
+  --brand2-100: 224 231 255;
+  --brand2-200: 199 210 254;
+  --brand2-300: 165 180 252;
+  --brand2-400: 129 140 248;
+  --brand2-500: 99 102 241;
+  --brand2-600: 79 70 229;
+  --brand2-700: 67 56 202;
+  --brand2-800: 55 48 163;
+  --brand2-900: 49 46 129;
+  --brand2-950: 30 27 75;
+
+  --brand-gradient: linear-gradient(135deg, #155e75 0%, #0e7490 55%, #4f46e5 100%);
+}
+
+/* ---------- Accent: Indigo ---------- */
+[data-accent='indigo'] {
+  --brand-50: 238 242 255;
+  --brand-100: 224 231 255;
+  --brand-200: 199 210 254;
+  --brand-300: 165 180 252;
+  --brand-400: 129 140 248;
+  --brand-500: 99 102 241;
+  --brand-600: 79 70 229;
+  --brand-700: 67 56 202;
+  --brand-800: 55 48 163;
+  --brand-900: 49 46 129;
+  --brand-950: 30 27 75;
+
+  --brand2-50: 245 243 255;
+  --brand2-100: 237 233 254;
+  --brand2-200: 221 214 254;
+  --brand2-300: 196 181 253;
+  --brand2-400: 167 139 250;
+  --brand2-500: 139 92 246;
+  --brand2-600: 124 58 237;
+  --brand2-700: 109 40 217;
+  --brand2-800: 91 33 182;
+  --brand2-900: 76 29 149;
+  --brand2-950: 46 16 101;
+
+  --brand-gradient: linear-gradient(135deg, #4f46e5 0%, #6d28d9 55%, #9333ea 100%);
+}
+
+/* ---------- Accent: Graphite ---------- */
+[data-accent='graphite'] {
+  --brand-50: var(--slate-50);
+  --brand-100: var(--slate-100);
+  --brand-200: var(--slate-200);
+  --brand-300: var(--slate-300);
+  --brand-400: var(--slate-400);
+  --brand-500: var(--slate-500);
+  --brand-600: var(--slate-600);
+  --brand-700: var(--slate-700);
+  --brand-800: var(--slate-800);
+  --brand-900: var(--slate-900);
+  --brand-950: var(--slate-950);
+
+  --brand2-50: var(--slate-50);
+  --brand2-100: var(--slate-100);
+  --brand2-200: var(--slate-200);
+  --brand2-300: var(--slate-300);
+  --brand2-400: var(--slate-400);
+  --brand2-500: var(--slate-500);
+  --brand2-600: var(--slate-600);
+  --brand2-700: var(--slate-700);
+  --brand2-800: var(--slate-800);
+  --brand2-900: var(--slate-900);
+  --brand2-950: var(--slate-950);
+
+  --brand-gradient: linear-gradient(
+    135deg,
+    rgb(var(--slate-800)) 0%,
+    rgb(var(--slate-700)) 55%,
+    rgb(var(--slate-600)) 100%
+  );
+}
+
+/* ---------- Accent: Ocean Blue ---------- */
+[data-accent='ocean'] {
+  --brand-50: 239 246 255;
+  --brand-100: 219 234 254;
+  --brand-200: 191 219 254;
+  --brand-300: 147 197 253;
+  --brand-400: 96 165 250;
+  --brand-500: 59 130 246;
+  --brand-600: 37 99 235;
+  --brand-700: 29 78 216;
+  --brand-800: 30 64 175;
+  --brand-900: 30 58 138;
+  --brand-950: 23 37 84;
+
+  --brand2-50: 236 254 255;
+  --brand2-100: 207 250 254;
+  --brand2-200: 165 243 252;
+  --brand2-300: 103 232 249;
+  --brand2-400: 34 211 238;
+  --brand2-500: 6 182 212;
+  --brand2-600: 8 145 178;
+  --brand2-700: 14 116 144;
+  --brand2-800: 21 94 117;
+  --brand2-900: 22 78 99;
+  --brand2-950: 8 51 68;
+
+  --brand-gradient: linear-gradient(135deg, #1e3a8a 0%, #1d4ed8 55%, #2563eb 100%);
+}
+
+/* ---------- Accent: Copper ---------- */
+[data-accent='copper'] {
+  --brand-50: 255 247 237;
+  --brand-100: 255 237 213;
+  --brand-200: 254 215 170;
+  --brand-300: 253 186 116;
+  --brand-400: 251 146 60;
+  --brand-500: 234 88 12;
+  --brand-600: 194 65 12;
+  --brand-700: 154 52 18;
+  --brand-800: 124 45 18;
+  --brand-900: 103 36 14;
+  --brand-950: 67 20 7;
+
+  --brand2-50: 255 251 235;
+  --brand2-100: 254 243 199;
+  --brand2-200: 253 230 138;
+  --brand2-300: 252 211 77;
+  --brand2-400: 251 191 36;
+  --brand2-500: 245 158 11;
+  --brand2-600: 217 119 6;
+  --brand2-700: 180 83 9;
+  --brand2-800: 146 64 14;
+  --brand2-900: 120 53 15;
+  --brand2-950: 69 26 3;
+
+  --brand-gradient: linear-gradient(135deg, #7c2d12 0%, #9a3412 55%, #c2410c 100%);
 }
 
 @layer base {
@@ -30,22 +401,19 @@
   }
 
   body {
-    @apply bg-[#f6f7fb] font-sans text-slate-900 antialiased dark:bg-[#070b16] dark:text-slate-100;
+    @apply font-sans antialiased;
+    background-color: rgb(var(--page));
+    color: rgb(var(--fg));
     font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
   }
 
   ::selection {
-    background-color: rgba(79, 70, 229, 0.18);
-    color: #312e81;
-  }
-
-  .dark ::selection {
-    background-color: rgba(129, 140, 248, 0.3);
-    color: #ffffff;
+    background-color: rgb(var(--brand-500) / 0.22);
+    color: rgb(var(--fg));
   }
 
   :focus-visible {
-    outline: 2px solid var(--brand-500);
+    outline: 2px solid rgb(var(--brand-500));
     outline-offset: 2px;
   }
 
@@ -74,7 +442,7 @@
 @layer components {
   /* ---------- Surfaces ---------- */
   .card {
-    @apply rounded-2xl border border-slate-200/80 bg-white shadow-soft dark:border-white/[0.06] dark:bg-[#0d1424];
+    @apply rounded-2xl border border-line bg-surface shadow-soft;
   }
 
   .card-pad {
@@ -86,32 +454,36 @@
   }
 
   .card-muted {
-    @apply rounded-2xl border border-slate-200/70 bg-slate-50/70 dark:border-white/[0.06] dark:bg-white/[0.03];
+    @apply rounded-2xl border border-line-soft bg-surface-2;
   }
 
   .divider {
-    @apply border-t border-slate-100 dark:border-white/[0.06];
+    @apply border-t border-line-soft;
   }
 
   /* ---------- Typography ---------- */
   .page-title {
-    @apply font-display text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl dark:text-white;
+    @apply font-display text-2xl font-bold tracking-tight text-fg sm:text-3xl;
   }
 
   .page-subtitle {
-    @apply mt-1 text-sm leading-relaxed text-slate-500 dark:text-slate-400;
+    @apply mt-1 text-sm leading-relaxed text-fg-muted;
   }
 
   .section-title {
-    @apply font-display text-base font-bold tracking-tight text-slate-900 dark:text-white;
+    @apply font-display text-base font-bold tracking-tight text-fg;
   }
 
   .eyebrow {
-    @apply text-[11px] font-semibold uppercase tracking-[0.16em] text-brand-600 dark:text-brand-300;
+    @apply text-[11px] font-semibold uppercase tracking-[0.16em] text-brand-700 dark:text-brand-300;
   }
 
   .gradient-text {
-    @apply bg-gradient-to-r from-brand-600 via-violet-600 to-fuchsia-500 bg-clip-text text-transparent dark:from-brand-300 dark:via-violet-300 dark:to-fuchsia-300;
+    background-image: var(--brand-gradient);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    -webkit-text-fill-color: transparent;
   }
 
   /* ---------- Buttons ---------- */
@@ -120,15 +492,16 @@
   }
 
   .btn-primary {
-    @apply bg-gradient-to-r from-brand-600 to-violet-600 text-white shadow-md shadow-brand-600/25 hover:from-brand-500 hover:to-violet-500 hover:shadow-glow active:scale-[0.985];
+    @apply text-white shadow-md shadow-brand-600/25 hover:brightness-105 active:scale-[0.985];
+    background-image: var(--brand-gradient);
   }
 
   .btn-secondary {
-    @apply border border-slate-200 bg-white text-slate-700 shadow-sm hover:border-slate-300 hover:bg-slate-50 dark:border-white/10 dark:bg-white/[0.04] dark:text-slate-200 dark:hover:bg-white/[0.08];
+    @apply border border-line bg-surface text-fg shadow-sm hover:border-fg-subtle/30 hover:bg-surface-2;
   }
 
   .btn-ghost {
-    @apply text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-white/[0.06] dark:hover:text-white;
+    @apply text-fg-muted hover:bg-surface-2 hover:text-fg;
   }
 
   .btn-danger {
@@ -140,7 +513,7 @@
   }
 
   .btn-outline {
-    @apply border border-brand-200 bg-white text-brand-700 hover:border-brand-300 hover:bg-brand-50 dark:border-brand-500/30 dark:bg-transparent dark:text-brand-200 dark:hover:bg-brand-500/10;
+    @apply border border-brand-200 bg-surface text-brand-700 hover:border-brand-300 hover:bg-brand-50 dark:border-brand-500/30 dark:bg-transparent dark:text-brand-200 dark:hover:bg-brand-500/10;
   }
 
   .btn-sm {
@@ -157,13 +530,13 @@
 
   /* ---------- Forms ---------- */
   .label {
-    @apply mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300;
+    @apply mb-1.5 block text-sm font-medium text-fg;
   }
 
   .input,
   .textarea,
   .select {
-    @apply w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 shadow-sm outline-none transition placeholder:text-slate-400 focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10 disabled:cursor-not-allowed disabled:opacity-60 dark:border-white/10 dark:bg-white/[0.04] dark:text-white dark:placeholder:text-slate-500 dark:focus:border-brand-400;
+    @apply w-full rounded-xl border border-line bg-surface px-3.5 py-2.5 text-sm text-fg shadow-sm outline-none transition placeholder:text-fg-subtle focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10 disabled:cursor-not-allowed disabled:opacity-60;
   }
 
   .textarea {
@@ -176,7 +549,7 @@
   }
 
   .field-hint {
-    @apply mt-1.5 text-xs leading-relaxed text-slate-500 dark:text-slate-400;
+    @apply mt-1.5 text-xs leading-relaxed text-fg-muted;
   }
 
   .input-error {
@@ -189,7 +562,7 @@
   }
 
   .badge-neutral {
-    @apply bg-slate-100 text-slate-600 dark:bg-white/[0.07] dark:text-slate-300;
+    @apply bg-surface-2 text-fg-muted;
   }
 
   .badge-brand {
@@ -243,7 +616,7 @@
   }
 
   .empty-state {
-    @apply flex flex-col items-center justify-center rounded-3xl border border-dashed border-slate-300 bg-white/50 px-6 py-14 text-center dark:border-white/10 dark:bg-white/[0.02];
+    @apply flex flex-col items-center justify-center rounded-3xl border border-dashed border-line bg-surface/50 px-6 py-14 text-center;
   }
 
   .skeleton {
@@ -251,18 +624,18 @@
   }
 
   .spinner {
-    @apply h-9 w-9 animate-spin rounded-full border-[3px] border-slate-200 border-t-brand-600 dark:border-white/10 dark:border-t-brand-400;
+    @apply h-9 w-9 animate-spin rounded-full border-[3px] border-line border-t-brand-600;
   }
 
   .bg-grid {
     background-image:
-      linear-gradient(to right, rgba(148, 163, 184, 0.12) 1px, transparent 1px),
-      linear-gradient(to bottom, rgba(148, 163, 184, 0.12) 1px, transparent 1px);
+      linear-gradient(to right, rgb(var(--line) / 0.8) 1px, transparent 1px),
+      linear-gradient(to bottom, rgb(var(--line) / 0.8) 1px, transparent 1px);
     background-size: 36px 36px;
   }
 
   .bg-dots {
-    background-image: radial-gradient(rgba(148, 163, 184, 0.35) 1px, transparent 1px);
+    background-image: radial-gradient(rgb(var(--fg-subtle) / 0.35) 1px, transparent 1px);
     background-size: 22px 22px;
   }
 

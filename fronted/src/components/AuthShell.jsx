@@ -29,7 +29,7 @@ const FEATURES = [
  */
 export default function AuthShell({ eyebrow, title, subtitle, children, footer }) {
   return (
-    <div className="relative min-h-screen bg-[#f6f7fb] lg:grid lg:grid-cols-[1.05fr_1fr] dark:bg-[#070b16]">
+    <div className="relative min-h-screen bg-page lg:grid lg:grid-cols-[1.05fr_1fr]">
       {/* Marketing panel */}
       <aside className="relative hidden overflow-hidden bg-[#0b1020] p-10 text-white lg:flex lg:flex-col lg:justify-between xl:p-14">
         <div className="pointer-events-none absolute inset-0 bg-hero-mesh" />

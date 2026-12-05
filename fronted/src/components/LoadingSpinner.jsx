@@ -18,7 +18,7 @@ export default function LoadingSpinner({ fullScreen = false, size = 'md', text =
 
   if (fullScreen) {
     return (
-      <div className="fixed inset-0 z-50 grid place-items-center bg-[#f6f7fb] dark:bg-[#070b16]">
+      <div className="fixed inset-0 z-50 grid place-items-center bg-page">
         <div className="flex flex-col items-center gap-5">
           <div className="relative flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-brand-500 via-brand-600 to-violet-600 text-white shadow-glow">
             <SparklesIcon className="h-6 w-6" />

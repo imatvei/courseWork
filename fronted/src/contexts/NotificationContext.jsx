@@ -76,7 +76,7 @@ export function NotificationProvider({ children }) {
             <div
               key={n.id}
               role="alert"
-              className="pointer-events-auto flex w-full gap-3 overflow-hidden rounded-2xl border border-slate-200 bg-white p-3.5 pr-3 shadow-card animate-fade-up sm:w-80 dark:border-white/10 dark:bg-[#0d1424]"
+              className="pointer-events-auto flex w-full gap-3 overflow-hidden rounded-2xl border border-line bg-surface p-3.5 pr-3 shadow-card animate-fade-up sm:w-80"
             >
               <span className={`mt-0.5 shrink-0 ${style.iconClass}`}>
                 <Icon className="h-5 w-5" />

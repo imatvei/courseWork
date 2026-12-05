@@ -7,19 +7,17 @@ import {
   ClockIcon,
   Cog6ToothIcon,
   LightBulbIcon,
-  MoonIcon,
   RocketLaunchIcon,
   ShieldCheckIcon,
   SparklesIcon,
   Squares2X2Icon,
-  SunIcon,
   UserCircleIcon,
   UserGroupIcon,
   XMarkIcon,
 } from '@heroicons/react/24/outline'
 import Logo from './Logo'
+import ThemePicker from './ThemePicker'
 import { useAuth } from '../contexts/AuthContext'
-import { useTheme } from '../contexts/ThemeContext'
 import { useNotification } from '../contexts/NotificationContext'
 
 const NAV_SECTIONS = [
@@ -78,7 +76,6 @@ function navClass({ isActive }) {
 
 export default function Layout() {
   const { user, logout, isAdmin } = useAuth()
-  const { isDark, toggleTheme } = useTheme()
   const { success } = useNotification()
   const navigate = useNavigate()
   const location = useLocation()
@@ -107,7 +104,7 @@ export default function Layout() {
   const initials = (user?.name || '?').slice(0, 1).toUpperCase()
 
   const sidebar = (
-    <div className="flex h-full flex-col bg-[#0b1020] text-white">
+    <div className="flex h-full flex-col bg-sidebar text-white">
       <div className="flex items-center justify-between px-5 pb-3 pt-6">
         <Link to="/dashboard" className="rounded-xl focus-visible:outline-none">
           <Logo inverted />
@@ -171,7 +168,7 @@ export default function Layout() {
   )
 
   return (
-    <div className="min-h-screen bg-[#f6f7fb] text-slate-900 dark:bg-[#070b16] dark:text-slate-100">
+    <div className="min-h-screen bg-page text-fg">
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-xl focus:bg-brand-600 focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-white"
@@ -195,7 +192,7 @@ export default function Layout() {
       )}
 
       <div className="lg:pl-[268px]">
-        <header className="sticky top-0 z-30 border-b border-slate-200/70 bg-white/75 backdrop-blur-xl dark:border-white/[0.06] dark:bg-[#070b16]/80">
+        <header className="sticky top-0 z-30 border-b border-line bg-surface/75 backdrop-blur-xl">
           <div className="flex h-16 items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
             <div className="flex min-w-0 items-center gap-3">
               <button
@@ -208,15 +205,15 @@ export default function Layout() {
               </button>
               <div className="min-w-0">
                 <div className="flex items-center gap-2">
-                  <p className="truncate font-display text-[15px] font-bold tracking-tight text-slate-900 dark:text-white">
+                  <p className="truncate font-display text-[15px] font-bold tracking-tight text-fg">
                     {meta.title}
                   </p>
-                  <span className="hidden h-1 w-1 rounded-full bg-slate-300 sm:block dark:bg-slate-600" />
-                  <span className="hidden truncate text-xs text-slate-500 sm:block dark:text-slate-400">
+                  <span className="hidden h-1 w-1 rounded-full bg-surface-3 sm:block" />
+                  <span className="hidden truncate text-xs text-fg-muted sm:block">
                     {meta.hint}
                   </span>
                 </div>
-                <p className="hidden text-[11px] text-slate-400 sm:block dark:text-slate-500">
+                <p className="hidden text-[11px] text-fg-subtle sm:block">
                   {new Date().toLocaleDateString('ru-RU', {
                     weekday: 'long',
                     day: 'numeric',
@@ -231,18 +228,10 @@ export default function Layout() {
                 <SparklesIcon className="h-4 w-4" />
                 AI-студия
               </Link>
-              <button
-                type="button"
-                onClick={toggleTheme}
-                className="btn btn-secondary btn-icon"
-                aria-label={isDark ? 'Включить светлую тему' : 'Включить тёмную тему'}
-                title={isDark ? 'Светлая тема' : 'Тёмная тема'}
-              >
-                {isDark ? <SunIcon className="h-[18px] w-[18px]" /> : <MoonIcon className="h-[18px] w-[18px]" />}
-              </button>
+              <ThemePicker />
               <Link
                 to="/profile"
-                className="ml-1 flex items-center gap-2 rounded-xl border border-slate-200 bg-white py-1.5 pl-1.5 pr-3 text-sm font-semibold text-slate-700 shadow-sm transition hover:border-slate-300 hover:bg-slate-50 dark:border-white/10 dark:bg-white/[0.04] dark:text-slate-200 dark:hover:bg-white/[0.08]"
+                className="ml-1 flex items-center gap-2 rounded-xl border border-line bg-surface py-1.5 pl-1.5 pr-3 text-sm font-semibold text-fg shadow-sm transition hover:bg-surface-2"
               >
                 <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-gradient-to-br from-brand-500 to-violet-600 text-xs font-bold text-white">
                   {initials}
@@ -262,7 +251,7 @@ export default function Layout() {
           </div>
         </main>
 
-        <footer className="mx-auto flex w-full max-w-[1440px] flex-col items-center justify-between gap-2 px-4 pb-8 pt-2 text-xs text-slate-400 sm:flex-row sm:px-6 lg:px-8 dark:text-slate-500">
+        <footer className="mx-auto flex w-full max-w-[1440px] flex-col items-center justify-between gap-2 px-4 pb-8 pt-2 text-xs text-fg-subtle sm:flex-row sm:px-6 lg:px-8">
           <p>Idea Platform · генерация и анализ проектных идей</p>
           <p className="flex items-center gap-1.5">
             <ClockIcon className="h-3.5 w-3.5" /> AI-модуль: cloud.ru / GigaChat / mock
